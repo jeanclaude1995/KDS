@@ -1,0 +1,2959 @@
+<odoo>
+  <template id="kds_template" name="Kitchen Display Page">
+    <t t-call="website.layout">
+      <style>
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+        
+        body {
+          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          background-color: #f5f5f5;
+          overflow: hidden;
+        }
+        
+        .kds-container {
+          background-color: #f5f5f5;
+          min-height: 100vh;
+          padding: 20px;
+          overflow: hidden;
+          position: relative;
+          width: 100%;
+        }
+        
+        /* Ensure the main content area doesn't interfere with our layout */
+        .kds-container .container,
+        .kds-container .row,
+        .kds-container .col {
+          width: 100% !important;
+          max-width: none !important;
+          padding: 0 !important;
+          margin: 0 !important;
+        }
+        
+        .kds-header {
+          background: white;
+          padding: 5px 10px;
+          border-radius: 4px;
+          margin-bottom: 10px;
+          box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          min-height: 30px;
+        }
+        
+        .kds-title {
+          font-family: "Trebuchet MS", "Lucida Sans Unicode", "Lucida Grande", Arial, sans-serif;
+          font-size: 2.5rem;
+          font-weight: bold;
+          text-align: center;
+          color: #2c3e50;
+          margin: 20px 0;
+        }
+        
+        .kds-close-btn {
+          background: #6c757d;
+          color: white;
+          border: none;
+          padding: 8px 16px;
+          border-radius: 4px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+        }
+        
+        .kds-tabs {
+          display: flex;
+          gap: 10px;
+          margin-bottom: 20px;
+          background: white;
+          padding: 15px 20px;
+          border-radius: 8px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .kds-tab {
+          padding: 10px 20px;
+          border: none;
+          border-radius: 6px;
+          cursor: pointer;
+          font-weight: 500;
+          transition: all 0.3s ease;
+          background: #f8f9fa;
+          color: #495057;
+        }
+        
+        .kds-tab.active {
+          background: #007bff;
+          color: white;
+        }
+        
+        .kds-tab:hover {
+          background: #e9ecef;
+        }
+        
+        .kds-tab.active:hover {
+          background: #0056b3;
+        }
+        
+        /* Main layout with collapsible sidebar */
+        #orders-container {
+          display: flex !important;
+          gap: 20px !important;
+          height: calc(100vh - 250px) !important;
+          overflow: hidden !important;
+          position: relative !important;
+          max-height: calc(100vh - 250px) !important;
+          width: 100% !important;
+        }
+        
+        /* Sidebar container */
+        .sidebar-container {
+          width: 300px !important;
+          min-width: 300px !important;
+          height: 100% !important;
+          position: relative !important;
+          transition: all 0.3s ease !important;
+        }
+        
+        /* Main content area */
+        .main-content {
+          flex: 1 !important;
+          display: grid !important;
+          grid-template-columns: 1fr 1fr 1fr !important;
+          gap: 20px !important;
+          height: 100% !important;
+          overflow: hidden !important;
+        }
+        
+        /* Collapsed sidebar state */
+        .sidebar-container.collapsed {
+          width: 50px !important;
+          min-width: 50px !important;
+        }
+        
+        .sidebar-container.collapsed .all-section-header h2,
+        .sidebar-container.collapsed .all-section-content {
+          display: none !important;
+        }
+        
+        .sidebar-container.collapsed .all-section-header {
+          padding: 15px 10px !important;
+          justify-content: center !important;
+        }
+        
+        .sidebar-container.collapsed .all-section-header::after {
+          content: "📊" !important;
+          font-size: 20px !important;
+        }
+        
+        /* ALL section styling */
+        .all-section {
+          background: white;
+          border-radius: 8px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          position: relative;
+        }
+        
+        .all-section::after {
+          content: "Click to toggle sidebar";
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          background: rgba(0, 0, 0, 0.8);
+          color: white;
+          padding: 8px 12px;
+          border-radius: 4px;
+          font-size: 12px;
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.3s ease;
+          white-space: nowrap;
+          z-index: 1000;
+        }
+        
+        .all-section:hover::after {
+          opacity: 1;
+        }
+        
+        .all-section:hover {
+          box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .all-section-header {
+          font-family: "Trebuchet MS", "Lucida Sans Unicode", "Lucida Grande", Arial, sans-serif;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+          padding: 15px 20px;
+          border-radius: 8px 8px 0 0;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          position: relative;
+        }
+        
+        .all-section-header::before {
+          content: "📊";
+          position: absolute;
+          right: 15px;
+          top: 50%;
+          transform: translateY(-50%);
+          font-size: 16px;
+          opacity: 0.8;
+          transition: all 0.3s ease;
+        }
+        
+        .all-section:hover .all-section-header::before {
+          content: "↔️";
+          font-size: 18px;
+          opacity: 1;
+        }
+        
+        .all-section-header h2 {
+          font-family: 'Poppins', sans-serif;
+          margin: 0;
+          font-size: 18px;
+          font-weight: bold;
+        }
+        
+        .all-section-content {
+          font-family: "Trebuchet MS", "Lucida Sans Unicode", "Lucida Grande", Arial, sans-serif;
+          flex: 1;
+          overflow-y: auto;
+          padding: 15px;
+        }
+        
+        .all-food-item {
+          background: #f8f9fa;
+          border-radius: 6px;
+          padding: 12px;
+          margin-bottom: 10px;
+          border-left: 4px solid #667eea;
+          transition: all 0.3s ease;
+        }
+        
+        .all-food-item:hover {
+          background: #e9ecef;
+          transform: translateX(2px);
+        }
+        
+        .all-food-item-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 8px;
+        }
+        
+        .all-food-item-name {
+          font-weight: bold;
+          color: #333;
+          font-size: 14px;
+        }
+        
+        .all-food-item-count {
+          background: #667eea;
+          color: white;
+          padding: 4px 8px;
+          border-radius: 12px;
+          font-size: 12px;
+          font-weight: bold;
+          min-width: 24px;
+          text-align: center;
+        }
+        
+        .all-food-item-details {
+          font-size: 12px;
+          color: #666;
+        }
+        
+        .all-food-item-status {
+          display: inline-block;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-size: 10px;
+          font-weight: bold;
+          margin-right: 5px;
+        }
+        
+        .all-food-item-status.ordered {
+          background: #007bff;
+          color: white;
+        }
+        
+        .all-food-item-status.cooking {
+          background: #ffc107;
+          color: #333;
+        }
+        
+        .all-food-item-status.completed {
+          background: #28a745;
+          color: white;
+        }
+        
+        /* Make each section scrollable */
+        .order-section {
+          font-family: "Trebuchet MS", "Lucida Sans Unicode", "Lucida Grande", Arial, sans-serif;
+          display: flex !important;
+          flex-direction: column !important;
+          height: 100% !important;
+          overflow: hidden !important;
+          position: relative !important;
+          min-height: 0 !important;
+          max-height: 100% !important;
+          width: 100% !important;
+        }
+        
+        .kds-orders-grid {
+          flex: 1 !important;
+          overflow-y: auto !important;
+          padding-right: 10px !important;
+          min-height: 0 !important;
+          position: relative !important;
+          margin-top: 20px !important;
+          width: 100% !important;
+          display: block !important;
+        }
+         
+         /* Custom scrollbar for better UX */
+         .kds-orders-grid::-webkit-scrollbar {
+           width: 8px;
+         }
+         
+         .kds-orders-grid::-webkit-scrollbar-track {
+           background: #f1f1f1;
+           border-radius: 4px;
+         }
+         
+         .kds-orders-grid::-webkit-scrollbar-thumb {
+           background: #c1c1c1;
+           border-radius: 4px;
+         }
+         
+         .kds-orders-grid::-webkit-scrollbar-thumb:hover {
+           background: #a8a8a8;
+         }
+         
+         .section-header {
+           font-family: "Trebuchet MS", "Lucida Sans Unicode", "Lucida Grande", Arial, sans-serif;
+           display: flex;
+           justify-content: space-between;
+           align-items: center;
+           padding: 8px 10px;
+           border-radius: 5px;
+           margin-bottom: 10px;
+           color: white;
+           font-weight: bold;
+         }
+         
+         .ordered-header {
+           background: linear-gradient(135deg, #007bff, #0056b3);
+         }
+         
+         .cooking-header {
+           background: linear-gradient(135deg, #ffc107, #fd7e14);
+         }
+         
+         .completed-header {
+           background: linear-gradient(135deg, #28a745, #20c997);
+         }
+         
+         .section-count {
+           background: rgba(255, 255, 255, 0.2);
+           padding: 4px 12px;
+           border-radius: 20px;
+           font-size: 14px;
+         }
+        
+        .kds-order-card {
+          background: white;
+          border-radius: 12px;
+          padding: 20px;
+          box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+          transition: transform 0.2s ease;
+          border-left: 4px solid #007bff;
+        }
+        
+        .kds-order-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        
+        .kds-order-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 15px;
+        }
+        
+        .kds-order-id {
+          font-size: 18px;
+          font-weight: bold;
+          color: #333;
+        }
+        
+        .kds-guest-count {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          color: #666;
+          font-size: 14px;
+        }
+        
+        .kds-order-buttons {
+          display: flex;
+          gap: 10px;
+          margin-bottom: 15px;
+        }
+        
+        .kds-status-btn {
+          padding: 6px 12px;
+          border: none;
+          border-radius: 4px;
+          font-size: 12px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.3s ease;
+        }
+        
+        .kds-status-btn.to-cook {
+          background: #6c757d;
+          color: white;
+        }
+        
+        .kds-status-btn.ready {
+          background: #28a745;
+          color: white;
+        }
+        
+        .kds-status-btn.completed {
+          background: #17a2b8;
+          color: white;
+        }
+        
+        .kds-reset-btn {
+          padding: 4px 8px;
+          border: none;
+          border-radius: 4px;
+          font-size: 10px;
+          font-weight: 500;
+          background: #6c757d;
+          color: white;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          margin-left: 5px;
+        }
+        
+        .kds-reset-btn:hover {
+          background: #5a6268;
+          transform: scale(1.05);
+        }
+        
+                 .kds-reset-btn:disabled {
+           background: #adb5bd;
+           cursor: not-allowed;
+           transform: none;
+         }
+         
+         .kds-reset-btn.resetting {
+           background: #ffc107;
+           color: #333;
+           animation: pulse 1s ease-in-out infinite;
+         }
+        
+        .kds-type-btn {
+          padding: 6px 12px;
+          border: none;
+          border-radius: 4px;
+          font-size: 12px;
+          font-weight: 500;
+          background: #007bff;
+          color: white;
+        }
+        
+        .kds-timer {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          color: #666;
+          font-size: 14px;
+        }
+        
+        .kds-order-items {
+          margin-top: 15px;
+        }
+        
+        .kds-order-item {
+          padding: 8px 0;
+          border-bottom: 1px solid #eee;
+          font-size: 14px;
+        }
+        
+        .kds-order-item:last-child {
+          border-bottom: none;
+        }
+        
+        .item-header {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 4px;
+        }
+        
+        .item-quantity {
+          font-weight: bold;
+          color: #007bff;
+          min-width: 30px;
+        }
+        
+        .item-name {
+          font-weight: 500;
+          flex: 1;
+        }
+        
+        <!-- .item-notes {
+          margin-top: 2px;
+          padding-left: 38px;
+        } -->
+        
+                 .item-price {
+           margin-top: 2px;
+           padding-left: 38px;
+         }
+         
+         .food-item {
+           cursor: pointer;
+           transition: all 0.3s ease;
+           border-radius: 6px;
+           padding: 8px;
+           margin: 4px 0;
+         }
+         
+         .food-item:hover {
+           background-color: #f8f9fa;
+           transform: translateX(5px);
+         }
+         
+          .food-item.completed {
+            background-color: #e9f7ef;
+            border-left: 3px solid #28a745;
+            border-radius: 6px;
+            margin: 4px 0;
+            padding: 8px;
+          }
+          
+          .food-item.completed .item-status {
+            color: #28a745;
+            font-weight: bold;
+          }
+          
+          .item-status {
+            margin-left: auto;
+            font-size: 16px;
+            transition: all 0.3s ease;
+          }
+          
+          .food-item.completed .item-name {
+            color: #155724;
+            font-weight: 500;
+            text-decoration: line-through;
+          }
+          
+          .food-item.completed .item-quantity {
+            color: #28a745;
+            font-weight: bold;
+          }
+          
+          /* Special styling for Ready tab */
+          .kds-order-card[data-ready-tab="true"] .food-item.completed {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            border: 2px solid #28a745;
+            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.2);
+          }
+          
+
+        
+        .kds-order-notes {
+          margin-top: 15px;
+          padding: 10px;
+          background: #f8f9fa;
+          border-radius: 4px;
+          border-left: 3px solid #ffc107;
+          font-size: 13px;
+        }
+        
+        .kds-empty-state {
+          text-align: center;
+          padding: 20px;
+          color: #666;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-direction: column;
+          min-height: calc(100vh - 250px);
+        }
+        
+        .kds-empty-state h3 {
+          margin-bottom: 10px;
+          color: #333;
+        }
+        
+        .kds-stats {
+          display: flex;
+          gap: 20px;
+          margin-top: 10px;
+          font-size: 14px;
+          color: #666;
+        }
+        
+                         @media (max-width: 768px) {
+          #orders-container {
+            flex-direction: column !important;
+            height: auto !important;
+            gap: 10px !important;
+          }
+          
+          .sidebar-container {
+            width: 100% !important;
+            min-width: 100% !important;
+            height: auto !important;
+          }
+          
+          .sidebar-container.collapsed {
+            width: 100% !important;
+            min-width: 100% !important;
+          }
+          
+          .main-content {
+            grid-template-columns: 1fr !important;
+            height: auto !important;
+          }
+          
+          .all-section {
+            height: auto !important;
+            margin-bottom: 20px !important;
+          }
+          
+          .order-section {
+            font-family: "Trebuchet MS", "Lucida Sans Unicode", "Lucida Grande", Arial, sans-serif;
+            height: auto !important;
+            margin-bottom: 20px !important;
+          }
+          
+          .kds-orders-grid {
+            max-height: 400px !important;
+          }
+          
+          .all-section-content {
+            max-height: 400px !important;
+          }
+           
+           .kds-tabs {
+             flex-wrap: wrap;
+           }
+           
+           .kds-tab {
+             flex: 1;
+             min-width: 120px;
+           }
+         }
+         
+         /* Notification animations */
+         @keyframes slideIn {
+           from {
+             transform: translateX(100%);
+             opacity: 0;
+           }
+           to {
+             transform: translateX(0);
+             opacity: 1;
+           }
+         }
+         
+         @keyframes slideOut {
+           from {
+             transform: translateX(0);
+             opacity: 1;
+           }
+           to {
+             transform: translateX(100%);
+             opacity: 0;
+           }
+         }
+         
+         /* Celebration animation for completed orders */
+         @keyframes pulse {
+           0% {
+             transform: scale(1);
+             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+           }
+           50% {
+             transform: scale(1.05);
+             box-shadow: 0 8px 15px rgba(40, 167, 69, 0.3);
+           }
+           100% {
+             transform: scale(1);
+             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+           }
+         }
+         
+         /* Enhanced fade-out animations for Ready to Completed workflow */
+         .food-item.fade-out {
+           animation: fadeOutAndSlide 0.8s ease-in-out forwards;
+           pointer-events: none;
+         }
+         
+         .food-item.fade-out-complete {
+           animation: fadeOutComplete 1.2s ease-in-out forwards;
+           pointer-events: none;
+         }
+         
+         .order-card-complete {
+           animation: orderComplete 1.5s ease-in-out forwards;
+         }
+         
+         @keyframes fadeOutAndSlide {
+           0% {
+             opacity: 1;
+             transform: translateX(0);
+             background-color: #fff;
+           }
+           50% {
+             opacity: 0.5;
+             transform: translateX(-10px);
+             background-color: #e8f5e8;
+           }
+           100% {
+             opacity: 0.3;
+             transform: translateX(-20px);
+             background-color: #d4edda;
+           }
+         }
+         
+         @keyframes fadeOutComplete {
+           0% {
+             opacity: 1;
+             transform: scale(1);
+             background-color: #fff;
+           }
+           30% {
+             opacity: 0.8;
+             transform: scale(1.05);
+             background-color: #fff3cd;
+           }
+           60% {
+             opacity: 0.4;
+             transform: scale(0.95);
+             background-color: #d1ecf1;
+           }
+           100% {
+             opacity: 0.2;
+             transform: scale(0.9);
+             background-color: #d4edda;
+           }
+         }
+         
+         @keyframes orderComplete {
+           0% {
+             transform: scale(1);
+             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+           }
+           50% {
+             transform: scale(1.02);
+             box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
+           }
+           100% {
+             transform: scale(1);
+             box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+           }
+         }
+         
+         /* Loading animation for items being completed */
+         .food-item.completing {
+           animation: completingPulse 1s ease-in-out infinite;
+         }
+         
+         @keyframes completingPulse {
+           0%, 100% {
+             opacity: 0.7;
+             transform: scale(1);
+           }
+           50% {
+             opacity: 1;
+             transform: scale(1.02);
+           }
+         }
+         
+         /* Success checkmark animation */
+         .completion-checkmark {
+           animation: checkmarkAppear 0.6s ease-in-out;
+         }
+         
+         @keyframes checkmarkAppear {
+           0% {
+             opacity: 0;
+             transform: scale(0);
+           }
+           50% {
+             opacity: 1;
+             transform: scale(1.2);
+           }
+           100% {
+             opacity: 1;
+             transform: scale(1);
+           }
+         }
+         
+         /* Progress indicator for food items */
+         .food-item {
+           position: relative;
+         }
+         
+                   .food-item.completed::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(to bottom, #28a745, #20c997);
+            border-radius: 2px;
+          }
+          
+          .food-item.ready-completed::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(to bottom, #ffc107, #fd7e14);
+            border-radius: 2px;
+          }
+
+          .food-item.ready-completed .item-name {
+            text-decoration: line-through;
+            color: #856404;
+          }
+          
+          /* Styling for summary food items in Ready tab */
+          .summary-food-item:hover {
+            background: rgba(255, 255, 255, 0.9) !important;
+            transform: translateX(5px);
+            box-shadow: 0 4px 8px rgba(255, 193, 7, 0.3);
+          }
+          
+          .summary-food-item:active {
+            transform: translateX(3px) scale(0.98);
+          }
+          
+          /* Styling for completed tab items */
+          .food-item.completed-tab-item {
+            pointer-events: none;
+            background-color: #f8f9fa;
+            border-left: 3px solid #28a745;
+            border-radius: 6px;
+            margin: 4px 0;
+            padding: 8px;
+          }
+          
+          /* Override for items in cooking section - keep them clickable */
+          .kds-order-card[data-order-status="ready"] .food-item.completed-tab-item {
+            pointer-events: auto;
+            opacity: 1;
+            cursor: pointer;
+          }
+          
+          .food-item.completed-tab-item .item-name {
+            color: #6c757d;
+            font-weight: 500;
+          }
+          
+          .food-item.completed-tab-item .item-quantity {
+            color: #28a745;
+            font-weight: bold;
+          }
+          
+          .food-item.completed-tab-item .item-status {
+            color: #28a745;
+            font-weight: bold;
+          }
+          
+          <!-- .food-item.completed-tab-item .item-notes {
+            color: #adb5bd;
+          } -->
+          
+          .food-item.completed-tab-item .item-price {
+            color: #adb5bd;
+          }
+          
+          /* Styling for completed tab order cards */
+          .kds-order-card[data-completed-tab="true"] {
+            background: #f8f9fa;
+            border-left: 4px solid #28a745;
+          }
+          
+          .kds-order-card[data-completed-tab="true"] .kds-order-header {
+            opacity: 0.9;
+          }
+          
+          .kds-order-card[data-completed-tab="true"] .kds-order-id div:first-child {
+            color: #6c757d;
+          }
+          
+          .kds-order-card[data-completed-tab="true"] .kds-order-id div:nth-child(2) {
+            color: #adb5bd;
+          }
+          
+          .kds-order-card[data-completed-tab="true"] .kds-order-id div:last-child {
+            color: #28a745;
+            font-weight: bold;
+          }
+         
+
+      </style>
+
+      <div class="kds-container">
+        <!-- Header -->
+        <div class="kds-header">
+          <div style="display: flex; align-items: center; gap: 15px;">
+            <div style="width: 24px; height: 24px; background: #007bff; border-radius: 4px;"></div>
+            <h1 class="kds-title">Kitchen Display System</h1>
+          </div>
+          <button class="kds-close-btn" onclick="window.close()">
+            <span>←</span> Close
+          </button>
+        </div>
+
+        <!-- Orders Grid -->
+        <div id="orders-container">
+          <!-- Sidebar with ALL Section -->
+          <div class="sidebar-container" id="sidebar-container">
+            <div class="all-section" id="all-section">
+              <div class="all-section-header">
+                <h2>🔄 ALL Orders</h2>
+                <span class="section-count" id="all-orders-count">0</span>
+              </div>
+              <div class="all-section-content" id="all-orders-grid">
+                <!-- All orders will be loaded here -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Content Area -->
+          <div class="main-content">
+            <!-- Ordered Section -->
+            <div class="order-section">
+              <div class="section-header ordered-header">
+                <h2 style="font-family: 'Poppins', sans-serif;">🆕 Ordered</h2>
+                <span class="section-count" id="ordered-count">0</span>
+              </div>
+              <div id="ordered-orders" class="kds-orders-grid">
+                <!-- New orders will be loaded here -->
+              </div>
+            </div>
+
+            <!-- Cooking Section -->
+            <div class="order-section">
+              <div class="section-header cooking-header">
+                <h2 style="font-family: 'Poppins', sans-serif;">🍳 Cooking</h2>
+                <span class="section-count" id="cooking-count">0</span>
+              </div>
+              <div id="cooking-orders" class="kds-orders-grid">
+                <!-- Cooking orders will be loaded here -->
+              </div>
+            </div>
+
+            <!-- Completed Section -->
+            <div class="order-section">
+              <div class="section-header completed-header">
+                <h2 style="font-family: 'Poppins', sans-serif;">✅ Completed</h2>
+                <span class="section-count" id="completed-count">0</span>
+              </div>
+              <div id="completed-orders" class="kds-orders-grid">
+                <!-- Completed orders will be loaded here -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="kds-empty-state" style="display: none;">
+          <h3>No orders available</h3>
+          <p>Orders will appear here as soon as they are placed in POS</p>
+        </div>
+      </div>
+
+             <script><![CDATA[
+         let allOrders = {};
+        let refreshInterval;
+        let sidebarCollapsed = false;
+
+        // Sidebar toggle functionality
+        function toggleSidebar() {
+          const sidebarContainer = document.getElementById('sidebar-container');
+          const allSection = document.getElementById('all-section');
+          
+          if (sidebarCollapsed) {
+            // Expand sidebar
+            sidebarContainer.classList.remove('collapsed');
+            sidebarCollapsed = false;
+            localStorage.setItem('kds-sidebar-collapsed', 'false');
+          } else {
+            // Collapse sidebar
+            sidebarContainer.classList.add('collapsed');
+            sidebarCollapsed = true;
+            localStorage.setItem('kds-sidebar-collapsed', 'true');
+          }
+        }
+
+        // Initialize sidebar state from localStorage
+        function initializeSidebar() {
+          const savedState = localStorage.getItem('kds-sidebar-collapsed');
+          if (savedState === 'true') {
+            const sidebarContainer = document.getElementById('sidebar-container');
+            sidebarContainer.classList.add('collapsed');
+            sidebarCollapsed = true;
+          }
+        }
+
+        // Add click event to ALL section header for toggling
+        function setupSidebarToggle() {
+          const allSection = document.getElementById('all-section');
+          if (allSection) {
+            allSection.addEventListener('click', function(e) {
+              // Don't toggle if clicking on content inside the sidebar
+              if (e.target.closest('.all-section-content') || e.target.closest('.section-count')) {
+                return;
+              }
+              toggleSidebar();
+            });
+          }
+          
+          // Add keyboard shortcut (Ctrl/Cmd + S)
+          document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+              e.preventDefault();
+              toggleSidebar();
+            }
+          });
+        }
+
+        // Define completeFoodItem function at the very beginning
+        function completeFoodItem(orderId, lineId, element) {
+          console.log(`🔍 DEBUG: completeFoodItem called with orderId: ${orderId}, lineId: ${lineId}`);
+          console.log(`🔍 DEBUG: element:`, element);
+          console.log(`🔍 DEBUG: element.classList:`, element.classList.toString());
+          
+          // Validate parameters
+          if (!orderId || orderId === 'undefined') {
+            console.error(`❌ ERROR: Invalid orderId: ${orderId}`);
+            showNotification('Error: Invalid order ID', 'error');
+            return;
+          }
+          
+          if (!lineId || lineId === 'undefined') {
+            console.error(`❌ ERROR: Invalid lineId: ${lineId}`);
+            console.error(`❌ ERROR: Element dataset:`, element.dataset);
+            console.error(`❌ ERROR: Element attributes:`, element.attributes);
+            showNotification('Error: Invalid line ID - please refresh the page', 'error');
+            return;
+          }
+          
+          // Get the order card to determine order status
+          const orderCard = element.closest('.kds-order-card');
+          const orderStatus = orderCard ? orderCard.dataset.orderStatus : 'paid';
+          console.log(`🔍 DEBUG: orderStatus: ${orderStatus}`);
+          
+          // Check if we're in a cooking order (ready status)
+          const isReadyOrder = orderStatus === 'ready';
+          console.log(`🔍 DEBUG: isReadyOrder: ${isReadyOrder}`);
+          
+          // Prevent multiple clicks based on context
+          if (element.classList.contains('completing')) {
+            console.log(`🔍 DEBUG: Element is already completing, returning early`);
+            return;
+          }
+          
+          if (isReadyOrder && element.classList.contains('ready-completed')) {
+            console.log(`🔍 DEBUG: Element is already ready-completed, returning early`);
+            return;
+          }
+          
+          if (!isReadyOrder && element.classList.contains('completed')) {
+            console.log(`🔍 DEBUG: Element is already completed and not in cooking order, returning early`);
+            return;
+          }
+          
+          console.log(`🔍 DEBUG: Proceeding with completion logic`);
+          
+          // Allow clicking completed items in ready tab to mark them as ready-completed
+          
+          // Add completing state
+          element.classList.add('completing');
+          
+          // Show loading state
+          let statusElement = element.querySelector('.item-status');
+          let originalStatus = '⏳';
+          
+          // Handle both regular food items and summary items
+          if (statusElement) {
+            // Regular food item
+            originalStatus = statusElement.textContent;
+            statusElement.textContent = '⏳';
+          } else {
+            // Summary item - update the "Click to Serve" text
+            const clickText = element.querySelector('span[style*="color: #856404"]');
+            if (clickText) {
+              originalStatus = clickText.textContent;
+              clickText.textContent = '⏳ Processing...';
+            }
+          }
+          
+          // Prepare request body based on context
+          const requestBody = isReadyOrder ? { from_ready_tab: true } : {};
+          
+          console.log(`🔍 DEBUG: Sending request with body:`, requestBody);
+          console.log(`🔍 DEBUG: isReadyOrder: ${isReadyOrder}`);
+          console.log(`🔍 DEBUG: URL: /kds/api/orders/${orderId}/items/${lineId}/complete`);
+          console.log(`🔍 DEBUG: Request body JSON:`, JSON.stringify(requestBody));
+          
+          return fetch(`/kds/api/orders/${orderId}/items/${lineId}/complete`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(requestBody)
+          })
+          .then(response => {
+            console.log(`🔍 DEBUG: Response status: ${response.status}`);
+            console.log(`🔍 DEBUG: Response headers:`, response.headers);
+            return response.json();
+          })
+          .then(data => {
+            console.log(`🔍 DEBUG: Raw response data:`, data);
+            // Handle Odoo JSON-RPC response format
+            let responseData = data;
+            if (data && data.result) {
+              responseData = data.result;
+            }
+            
+            if (responseData.success) {
+              // Remove completing state
+              element.classList.remove('completing');
+              
+              // Mark item as completed based on context
+              if (isReadyOrder) {
+                element.classList.add('ready-completed');
+                if (statusElement) {
+                  statusElement.textContent = '🍽️';
+                } else {
+                  // Summary item - update the text
+                  const clickText = element.querySelector('span[style*="color: #856404"]');
+                  if (clickText) {
+                    clickText.textContent = '🍽️ Served';
+                    clickText.style.color = '#28a745';
+                  }
+                }
+              } else {
+                element.classList.add('completed');
+                if (statusElement) {
+                  statusElement.textContent = '✅';
+                }
+              }
+            
+              console.log(`✅ Food item completed: ${responseData.message}`);
+              
+              // Update progress bar and completion status
+              const orderCard = element.closest('.kds-order-card');
+              if (orderCard) {
+                const orderId = orderCard.dataset.orderId;
+                const progressElement = document.getElementById(`progress-${orderId}`);
+                const progressBarElement = document.getElementById(`progress-bar-${orderId}`);
+                const completionStatusElement = document.getElementById(`completion-status-${orderId}`);
+                
+                if (progressElement && progressBarElement) {
+                  progressElement.textContent = `${responseData.completion_percentage}%`;
+                  progressBarElement.style.width = `${responseData.completion_percentage}%`;
+                }
+                
+                if (completionStatusElement) {
+                  if (responseData.all_completed) {
+                    completionStatusElement.textContent = '✅ All items completed!';
+                    completionStatusElement.style.color = '#28a745';
+                  } else {
+                    completionStatusElement.textContent = `🔄 ${responseData.completed_count}/${responseData.total_count} items completed`;
+                    completionStatusElement.style.color = '#ffc107';
+                  }
+                }
+              }
+              
+              // Show enhanced progress notification
+              const progressText = `${responseData.completed_count}/${responseData.total_count} items completed (${responseData.completion_percentage}%)`;
+              showNotification(`✅ ${responseData.message} - ${progressText}`, 'success');
+              
+              // Update the corresponding item in the ALL section
+              updateAllSectionItem(orderId, lineId, isReadyOrder);
+              
+              // Removed: updateOrderCardInPlace call from here. It will be handled by loadOrders() after Promise.all()
+            } else {
+              console.error('Error completing food item:', responseData.error);
+              showNotification(`Failed to complete food item: ${responseData.error}`, 'error');
+              
+              // Restore visual state on error
+              element.classList.remove('completing');
+              element.classList.remove('completed');
+              element.classList.remove('ready-completed');
+              if (statusElement) {
+                statusElement.textContent = originalStatus;
+              } else {
+                // Summary item - restore the text
+                const clickText = element.querySelector('span[style*="color: #856404"]');
+                if (clickText) {
+                  clickText.textContent = originalStatus;
+                  clickText.style.color = '#856404';
+                }
+              }
+            }
+            return responseData; // Return data for Promise.all()
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            showNotification('Network error completing food item', 'error');
+          
+            // Restore visual state on network error
+            element.classList.remove('completing');
+            element.classList.remove('completed');
+            element.classList.remove('ready-completed');
+            if (statusElement) {
+              statusElement.textContent = originalStatus;
+            } else {
+              // Summary item - restore the text
+              const clickText = element.querySelector('span[style*="color: #856404"]');
+              if (clickText) {
+                clickText.textContent = originalStatus;
+                clickText.style.color = '#856404';
+              }
+            }
+            throw error; // Re-throw error for Promise.all() to catch
+          });
+        }
+
+        // Make the function globally accessible immediately
+        window.completeFoodItem = completeFoodItem;
+        
+        // Function to reset a food item to its previous state
+        function resetFoodItem(orderId, lineId, element) {
+          console.log(`🔍 DEBUG: resetFoodItem called with orderId: ${orderId}, lineId: ${lineId}`);
+          console.log(`🔍 DEBUG: element:`, element);
+          
+          // Prevent multiple clicks
+          if (element.classList.contains('resetting')) {
+            console.log(`🔍 DEBUG: Element is already resetting, returning early`);
+            return;
+          }
+          
+          // Add resetting state
+          element.classList.add('resetting');
+          
+          // Show loading state
+          let originalText = '🔄';
+          if (element.tagName === 'BUTTON') {
+            originalText = element.textContent;
+            element.textContent = '⏳';
+            element.disabled = true;
+          }
+          
+          console.log(`🔍 DEBUG: Sending reset request to /kds/api/orders/${orderId}/items/${lineId}/reset`);
+          
+          fetch(`/kds/api/orders/${orderId}/items/${lineId}/reset`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({})
+          })
+          .then(response => {
+            console.log(`🔍 DEBUG: Response status: ${response.status}`);
+            return response.json();
+          })
+          .then(data => {
+            console.log(`🔍 DEBUG: Raw response data:`, data);
+            // Handle Odoo JSON-RPC response format
+            let responseData = data;
+            if (data && data.result) {
+              responseData = data.result;
+            }
+            
+            if (responseData.success) {
+              // Remove resetting state
+              element.classList.remove('resetting');
+              
+              // Restore button state
+              if (element.tagName === 'BUTTON') {
+                element.textContent = originalText;
+                element.disabled = false;
+              }
+              
+              console.log(`✅ Food item reset: ${responseData.message}`);
+              
+              // Update progress bar and completion status
+              const orderCard = element.closest('.kds-order-card');
+              if (orderCard) {
+                const orderId = orderCard.dataset.orderId;
+                const progressElement = document.getElementById(`progress-${orderId}`);
+                const progressBarElement = document.getElementById(`progress-bar-${orderId}`);
+                const completionStatusElement = document.getElementById(`completion-status-${orderId}`);
+                
+                if (progressElement && progressBarElement) {
+                  progressElement.textContent = `${responseData.completion_percentage}%`;
+                  progressBarElement.style.width = `${responseData.completion_percentage}%`;
+                }
+                
+                if (completionStatusElement) {
+                  if (responseData.all_completed) {
+                    completionStatusElement.textContent = '✅ All items completed!';
+                    completionStatusElement.style.color = '#28a745';
+                  } else {
+                    completionStatusElement.textContent = `🔄 ${responseData.completed_count}/${responseData.total_count} items completed`;
+                    completionStatusElement.style.color = '#ffc107';
+                  }
+                }
+              }
+              
+              // Show success notification
+              showNotification(`✅ ${responseData.message}`, 'success');
+              
+              // Reload orders to reflect the changes
+              setTimeout(() => {
+                loadOrders();
+              }, 500);
+              
+            } else {
+              console.error('Error resetting food item:', responseData.error);
+              showNotification(`Failed to reset food item: ${responseData.error}`, 'error');
+              
+              // Restore visual state on error
+              element.classList.remove('resetting');
+              if (element.tagName === 'BUTTON') {
+                element.textContent = originalText;
+                element.disabled = false;
+              }
+            }
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            showNotification('Network error resetting food item', 'error');
+            
+            // Restore visual state on network error
+            element.classList.remove('resetting');
+            if (element.tagName === 'BUTTON') {
+              element.textContent = originalText;
+              element.disabled = false;
+            }
+          });
+        }
+        
+        // Make the function globally accessible
+        window.resetFoodItem = resetFoodItem;
+        
+        // Function to update the corresponding item in the ALL section
+        function updateAllSectionItem(orderId, lineId, isReadyOrder) {
+          console.log(`🔍 DEBUG: updateAllSectionItem called with orderId: ${orderId}, lineId: ${lineId}, isReadyOrder: ${isReadyOrder}`);
+          
+          // Get the current order to find the product name
+          const orderCard = document.querySelector(`[data-order-id="${orderId}"]`);
+          if (!orderCard) {
+            console.log(`🔍 DEBUG: Order card not found for orderId: ${orderId}`);
+            return;
+          }
+          
+          // Find the specific food item that was completed
+          const foodItem = orderCard.querySelector(`[data-line-id="${lineId}"]`);
+          if (!foodItem) {
+            console.log(`🔍 DEBUG: Food item not found for lineId: ${lineId}`);
+            return;
+          }
+          
+          // Get the product name from the food item
+          const productNameElement = foodItem.querySelector('.food-item-name, .summary-item-name');
+          if (!productNameElement) {
+            console.log(`🔍 DEBUG: Product name element not found`);
+            return;
+          }
+          
+          const productName = productNameElement.textContent.trim();
+          console.log(`🔍 DEBUG: Product name: ${productName}`);
+          
+          // Find the corresponding item in the ALL section
+          const allSectionItems = document.querySelectorAll('.all-food-item');
+          let targetAllItem = null;
+          
+          for (const allItem of allSectionItems) {
+            const allItemName = allItem.querySelector('.all-food-item-name');
+            if (allItemName && allItemName.textContent.trim() === productName) {
+              targetAllItem = allItem;
+              break;
+            }
+          }
+          
+          if (!targetAllItem) {
+            console.log(`🔍 DEBUG: Corresponding ALL section item not found for product: ${productName}`);
+            return;
+          }
+          
+          console.log(`🔍 DEBUG: Found ALL section item:`, targetAllItem);
+          
+          // Update the status counts in the ALL section
+          const statusElements = targetAllItem.querySelectorAll('.all-food-item-status');
+          
+          // Find the current counts
+          let orderedCount = 0;
+          let cookingCount = 0;
+          let completedCount = 0;
+          
+          statusElements.forEach(element => {
+            const text = element.textContent;
+            if (text.includes('🆕')) {
+              orderedCount = parseInt(text.match(/\d+/)[0]);
+            } else if (text.includes('🍳')) {
+              cookingCount = parseInt(text.match(/\d+/)[0]);
+            } else if (text.includes('✅')) {
+              completedCount = parseInt(text.match(/\d+/)[0]);
+            }
+          });
+          
+          console.log(`🔍 DEBUG: Current counts - ordered: ${orderedCount}, cooking: ${cookingCount}, completed: ${completedCount}`);
+          
+          // Update counts based on the completion action
+          if (isReadyOrder) {
+            // Item was marked as ready completed (served) - move from cooking to completed
+            if (cookingCount > 0) {
+              cookingCount--;
+              completedCount++;
+            }
+          } else {
+            // Item was marked as completed - move from ordered to cooking
+            if (orderedCount > 0) {
+              orderedCount--;
+              cookingCount++;
+            }
+          }
+          
+          console.log(`🔍 DEBUG: Updated counts - ordered: ${orderedCount}, cooking: ${cookingCount}, completed: ${completedCount}`);
+          
+          // Rebuild the status details
+          let statusDetails = '';
+          if (orderedCount > 0) {
+            statusDetails += `<span class="all-food-item-status ordered">🆕 ${orderedCount}</span>`;
+          }
+          if (cookingCount > 0) {
+            statusDetails += `<span class="all-food-item-status cooking">🍳 ${cookingCount}</span>`;
+          }
+          if (completedCount > 0) {
+            statusDetails += `<span class="all-food-item-status completed">✅ ${completedCount}</span>`;
+          }
+          
+          // Update the status details in the ALL section item
+          const detailsElement = targetAllItem.querySelector('.all-food-item-details');
+          if (detailsElement) {
+            detailsElement.innerHTML = statusDetails;
+            console.log(`🔍 DEBUG: Updated ALL section item status details`);
+            
+            // If this was a ready order (served from cooking), add served indicator
+            if (isReadyOrder && completedCount > 0) {
+              // Add a served indicator
+              const servedIndicator = document.createElement('span');
+              servedIndicator.className = 'all-food-item-status served';
+              servedIndicator.textContent = '🍽️ Served';
+              servedIndicator.style.color = '#28a745';
+              servedIndicator.style.fontWeight = 'bold';
+              
+              // Add it to the details
+              detailsElement.appendChild(servedIndicator);
+              
+              // Also update the visual appearance
+              targetAllItem.style.opacity = '0.8';
+              targetAllItem.style.border = '2px solid #28a745';
+              
+              console.log(`🔍 DEBUG: Added served indicator for ${productName} in ALL section`);
+            }
+          }
+          
+          // If all counts are 0, hide the item or show a different status
+          if (orderedCount === 0 && cookingCount === 0 && completedCount === 0) {
+            console.log(`🔍 DEBUG: All counts are 0, item might need to be hidden or marked as served`);
+            // You could hide the item or mark it as served
+            targetAllItem.style.opacity = '0.5';
+            targetAllItem.style.textDecoration = 'line-through';
+          }
+         }
+         
+         // Function to update ALL section items when an entire order is marked as served
+         function updateAllSectionForServedOrder(orderId) {
+           console.log(`🔍 DEBUG: updateAllSectionForServedOrder called with orderId: ${orderId}`);
+           
+           // Get the order card before it's removed
+           const orderCard = document.querySelector(`[data-order-id="${orderId}"]`);
+           if (!orderCard) {
+             console.log(`🔍 DEBUG: Order card not found for orderId: ${orderId}`);
+             return;
+           }
+           
+           // Find all food items in this order
+           const foodItems = orderCard.querySelectorAll('[data-line-id]');
+           console.log(`🔍 DEBUG: Found ${foodItems.length} food items in order ${orderId}`);
+           
+           // Update each food item in the ALL section
+           foodItems.forEach(foodItem => {
+             const lineId = foodItem.getAttribute('data-line-id');
+             const productNameElement = foodItem.querySelector('.food-item-name, .summary-item-name');
+             
+             if (productNameElement) {
+               const productName = productNameElement.textContent.trim();
+               console.log(`🔍 DEBUG: Updating ALL section for product: ${productName}`);
+               
+               // Find the corresponding item in the ALL section
+               const allSectionItems = document.querySelectorAll('.all-food-item');
+               let targetAllItem = null;
+               
+               for (const allItem of allSectionItems) {
+                 const allItemName = allItem.querySelector('.all-food-item-name');
+                 if (allItemName && allItemName.textContent.trim() === productName) {
+                   targetAllItem = allItem;
+                   break;
+                 }
+               }
+               
+               if (targetAllItem) {
+                 // Mark this item as served in the ALL section
+                 const detailsElement = targetAllItem.querySelector('.all-food-item-details');
+                 if (detailsElement) {
+                   // Add a served indicator
+                   const servedIndicator = document.createElement('span');
+                   servedIndicator.className = 'all-food-item-status served';
+                   servedIndicator.textContent = '🍽️ Served';
+                   servedIndicator.style.color = '#28a745';
+                   servedIndicator.style.fontWeight = 'bold';
+                   
+                   // Add it to the details
+                   detailsElement.appendChild(servedIndicator);
+                   
+                   // Also update the visual appearance
+                   targetAllItem.style.opacity = '0.7';
+                   targetAllItem.style.border = '2px solid #28a745';
+                   
+                   console.log(`🔍 DEBUG: Marked ${productName} as served in ALL section`);
+                 }
+               }
+             }
+           });
+         }
+
+        // Function to update order card in place without refreshing the page
+        function updateOrderCardInPlace(orderId, isReadyOrder) {
+          console.log(`🔍 DEBUG: updateOrderCardInPlace called with orderId: ${orderId}, isReadyOrder: ${isReadyOrder}`);
+          
+          // Find the current order card
+          const currentOrderCard = document.querySelector(`[data-order-id="${orderId}"]`);
+          if (!currentOrderCard) {
+            console.error(`🔍 DEBUG: Order card not found for orderId: ${orderId}`);
+            return;
+          }
+          
+          console.log(`🔍 DEBUG: Found order card:`, currentOrderCard);
+          
+          // Check if this is a completed order being marked as served
+          const isCompletedOrder = currentOrderCard.dataset.orderStatus === 'completed';
+          const isMarkingAsServed = isReadyOrder && isCompletedOrder;
+          
+          if (isMarkingAsServed) {
+            // Order is being marked as served - remove it entirely from the display
+            console.log(`🔍 DEBUG: Order is being marked as served - removing from display`);
+            currentOrderCard.remove();
+            
+            // Update the counts
+            updateOrderCounts();
+            
+            // Show notification
+            showNotification(`✅ Order marked as served and removed from display`, 'success');
+            
+            console.log(`✅ Order card removed from display (marked as served)`);
+            return;
+          }
+          
+          // Determine the target section based on completion status
+          let targetSection;
+          if (isReadyOrder) {
+            // Order completed from cooking section - move to completed section
+            targetSection = document.getElementById('completed-orders');
+            console.log(`🔍 DEBUG: Moving order to completed section`);
+          } else {
+            // Order completed from ordered section - move to cooking section
+            targetSection = document.getElementById('cooking-orders');
+            console.log(`🔍 DEBUG: Moving order to cooking section`);
+          }
+          
+          if (!targetSection) {
+            console.error(`🔍 DEBUG: Target section not found`);
+            return;
+          }
+          
+          // Remove the order card from its current location
+          currentOrderCard.remove();
+          
+          // Update the order card's data attributes and classes
+          if (isReadyOrder) {
+            // Update to completed status
+            currentOrderCard.dataset.orderStatus = 'completed';
+            currentOrderCard.classList.remove('ready-order');
+            currentOrderCard.classList.add('completed-order');
+            
+            // Update all food items to completed state
+            const foodItems = currentOrderCard.querySelectorAll('.food-item');
+            foodItems.forEach(item => {
+              item.classList.remove('ready-completed');
+              item.classList.add('completed-tab-item');
+              item.style.pointerEvents = 'none';
+              item.style.opacity = '0.6';
+            });
+            
+            // Update summary items
+            const summaryItems = currentOrderCard.querySelectorAll('.summary-food-item');
+            summaryItems.forEach(item => {
+              item.classList.remove('ready-completed');
+              item.classList.add('completed-tab-item');
+              item.style.pointerEvents = 'none';
+              item.style.opacity = '0.6';
+            });
+            
+            // Update completion status text
+            const completionStatusElement = currentOrderCard.querySelector('.completion-status');
+            if (completionStatusElement) {
+              completionStatusElement.textContent = '✅ All items served!';
+              completionStatusElement.style.color = '#28a745';
+            }
+            
+            // Update progress to 100%
+            const progressElement = currentOrderCard.querySelector('.progress-text');
+            const progressBarElement = currentOrderCard.querySelector('.progress-bar');
+            if (progressElement && progressBarElement) {
+              progressElement.textContent = '100%';
+              progressBarElement.style.width = '100%';
+            }
+          } else {
+            // Update to ready status
+            currentOrderCard.dataset.orderStatus = 'ready';
+            currentOrderCard.classList.remove('paid-order');
+            currentOrderCard.classList.add('ready-order');
+            
+            // Update completion status text
+            const completionStatusElement = currentOrderCard.querySelector('.completion-status');
+            if (completionStatusElement) {
+              completionStatusElement.textContent = '✅ All items ready for cooking!';
+              completionStatusElement.style.color = '#28a745';
+            }
+            
+            // Update progress to 100%
+            const progressElement = currentOrderCard.querySelector('.progress-text');
+            const progressBarElement = currentOrderCard.querySelector('.progress-bar');
+            if (progressElement && progressBarElement) {
+              progressElement.textContent = '100%';
+              progressBarElement.style.width = '100%';
+            }
+          }
+          
+          // Add the updated order card to the target section
+          targetSection.appendChild(currentOrderCard);
+          
+          // Update the counts
+          updateOrderCounts();
+          
+          console.log(`✅ Order card updated and moved successfully`);
+        }
+        
+        // Function to update order counts without reloading
+        function updateOrderCounts() {
+          const orderedCount = document.getElementById('ordered-orders').children.length;
+          const cookingCount = document.getElementById('cooking-orders').children.length;
+          const completedCount = document.getElementById('completed-orders').children.length;
+          
+          document.getElementById('ordered-count').textContent = orderedCount;
+          document.getElementById('cooking-count').textContent = cookingCount;
+          document.getElementById('completed-count').textContent = completedCount;
+          
+          console.log(`🔍 DEBUG: Updated counts - Ordered: ${orderedCount}, Cooking: ${cookingCount}, Completed: ${completedCount}`);
+        }
+
+        // Initialize the kitchen display
+        document.addEventListener('DOMContentLoaded', function() {
+          try {
+            console.log('🔍 DEBUG: Kitchen display initialized');
+            console.log('🔍 DEBUG: DOM fully loaded');
+            console.log('🔍 DEBUG: Current page URL:', window.location.href);
+            
+            // Initialize sidebar functionality
+            initializeSidebar();
+            setupSidebarToggle();
+            console.log('🔍 DEBUG: Sidebar functionality initialized');
+            
+            // Immediately make completeFoodItem available globally
+            if (typeof completeFoodItem === 'function') {
+              window.completeFoodItem = completeFoodItem;
+              console.log('🔍 DEBUG: completeFoodItem made globally available');
+            }
+            
+            // Test onclick functionality
+            console.log('🔍 DEBUG: Testing onclick functionality');
+            document.addEventListener('click', function(e) {
+              if (e.target.closest('.food-item') || e.target.closest('.summary-food-item')) {
+                console.log('🔍 DEBUG: Click detected on food item:', e.target);
+                console.log('🔍 DEBUG: completeFoodItem available:', typeof window.completeFoodItem === 'function');
+              }
+            });
+            
+            console.log('🔍 DEBUG: Calling loadOrders()...');
+            loadOrders();
+            console.log('🔍 DEBUG: Setting up refresh interval...');
+            // Refresh orders every 5 seconds as a fallback (bus provides real-time)
+            refreshInterval = setInterval(loadOrders, 5000);
+            
+            // Listen to bus-triggered custom event as an extra safety net
+            window.addEventListener('kds:reload', () => {
+              try { loadOrders(); } catch (e) {}
+            });
+            console.log('🔍 DEBUG: Initialization complete');
+            
+            // Test function availability
+            console.log('🔍 DEBUG: Testing function availability');
+            console.log('🔍 DEBUG: window.completeFoodItem available:', typeof window.completeFoodItem === 'function');
+            console.log('🔍 DEBUG: completeFoodItem available:', typeof completeFoodItem === 'function');
+          } catch (error) {
+            console.error('❌ ERROR: Kitchen display initialization failed:', error);
+            console.error('❌ ERROR: Error stack:', error.stack);
+            // Show error on page
+            const errorDiv = document.createElement('div');
+            errorDiv.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: red; color: white; padding: 20px; z-index: 10000; border-radius: 8px;';
+            errorDiv.innerHTML = `<h3>KDS Error</h3><p>${error.message}</p><p>Check console for details</p>`;
+            document.body.appendChild(errorDiv);
+          }
+        });
+
+        // Global test function for debugging
+        window.testFoodItemClick = function() {
+          console.log('🔍 DEBUG: Testing food item click function');
+          const foodItems = document.querySelectorAll('.food-item, .summary-food-item');
+          console.log(`🔍 DEBUG: Found ${foodItems.length} food items to test`);
+          
+          if (foodItems.length > 0) {
+            const testItem = foodItems[0];
+            const orderId = testItem.dataset.orderId || testItem.getAttribute('data-order-id');
+            const lineId = testItem.dataset.lineId || testItem.getAttribute('data-line-id');
+            
+            console.log(`🔍 DEBUG: Testing click on item: orderId=${orderId}, lineId=${lineId}`);
+            console.log(`🔍 DEBUG: Test item element:`, testItem);
+            console.log(`🔍 DEBUG: Test item dataset:`, testItem.dataset);
+            console.log(`🔍 DEBUG: Test item attributes:`, Array.from(testItem.attributes).map(attr => `${attr.name}="${attr.value}"`));
+            
+            if (!orderId || orderId === 'undefined') {
+              console.error('❌ ERROR: Test item has invalid orderId');
+              return;
+            }
+            
+            if (!lineId || lineId === 'undefined') {
+              console.error('❌ ERROR: Test item has invalid lineId');
+              return;
+            }
+            
+            if (typeof window.completeFoodItem === 'function') {
+              console.log(`🔍 DEBUG: Calling window.completeFoodItem(${orderId}, ${lineId}, testItem)`);
+              window.completeFoodItem(orderId, lineId, testItem);
+            } else {
+              console.error('🔍 DEBUG: completeFoodItem function not available!');
+              console.log('🔍 DEBUG: Available functions:', Object.keys(window).filter(key => typeof window[key] === 'function'));
+            }
+          } else {
+            console.log('🔍 DEBUG: No food items found to test');
+          }
+        };
+        
+        // Global function to validate all food items
+        window.validateAllFoodItems = function() {
+          console.log('🔍 DEBUG: Validating all food items');
+          const foodItems = document.querySelectorAll('.food-item, .summary-food-item');
+          let validItems = 0;
+          let invalidItems = 0;
+          
+          foodItems.forEach((item, index) => {
+            const orderId = item.dataset.orderId || item.getAttribute('data-order-id');
+            const lineId = item.dataset.lineId || item.getAttribute('data-line-id');
+            
+            if (orderId && lineId && orderId !== 'undefined' && lineId !== 'undefined') {
+              validItems++;
+            } else {
+              invalidItems++;
+              console.error(`❌ ERROR: Invalid item ${index}:`, {
+                element: item,
+                orderId: orderId,
+                lineId: lineId,
+                dataset: item.dataset,
+                attributes: Array.from(item.attributes).map(attr => `${attr.name}="${attr.value}"`)
+              });
+            }
+          });
+          
+          console.log(`✅ Validation complete: ${validItems} valid items, ${invalidItems} invalid items`);
+          return { valid: validItems, invalid: invalidItems };
+        };
+        
+        // Additional test function to check all food items
+        window.checkAllFoodItems = function() {
+          console.log('🔍 DEBUG: Checking all food items');
+          const foodItems = document.querySelectorAll('.food-item, .summary-food-item');
+          console.log(`🔍 DEBUG: Total food items found: ${foodItems.length}`);
+          
+          foodItems.forEach((item, index) => {
+            const orderCard = item.closest('.kds-order-card');
+            const isReadyOrder = orderCard && orderCard.dataset.orderStatus === 'ready';
+            
+            console.log(`🔍 DEBUG: Item ${index}:`, {
+              element: item,
+              orderId: item.dataset.orderId,
+              lineId: item.dataset.lineId,
+              hasOnclick: item.hasAttribute('onclick'),
+              onclickValue: item.getAttribute('onclick'),
+              classes: item.className,
+              isVisible: item.offsetParent !== null,
+              isReadyOrder: isReadyOrder,
+              orderStatus: orderCard ? orderCard.dataset.orderStatus : 'unknown',
+              hasCompletedTabClass: item.classList.contains('completed-tab-item'),
+              pointerEvents: window.getComputedStyle(item).pointerEvents
+            });
+          });
+        };
+
+        // Utility: dedupe orders by id per status
+        function dedupeOrdersById(data) {
+          const result = { paid: [], ready: [], completed: [] };
+          const keys = ['paid', 'ready', 'completed'];
+          keys.forEach((k) => {
+            const map = new Map();
+            (data[k] || []).forEach((o) => { map.set(o.id, o); });
+            result[k] = Array.from(map.values());
+          });
+          return result;
+        }
+
+        // Load orders from the API
+        function loadOrders() {
+          try {
+            console.log('🔍 DEBUG: loadOrders() called');
+            console.log('🔍 DEBUG: Current URL:', window.location.href);
+            console.log('🔍 DEBUG: User agent:', navigator.userAgent);
+          
+          fetch('/kds/api/orders', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({})
+          })
+          .then(response => {
+            console.log('🔍 DEBUG: Response status:', response.status);
+            console.log('🔍 DEBUG: Response ok:', response.ok);
+            console.log('🔍 DEBUG: Response headers:', Object.fromEntries(response.headers.entries()));
+            
+            if (!response.ok) {
+              console.error('❌ DEBUG: HTTP error! status:', response.status);
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            // Check if response has content
+            const contentLength = response.headers.get('content-length');
+            const contentType = response.headers.get('content-type');
+            console.log('🔍 DEBUG: Content-Length:', contentLength);
+            console.log('🔍 DEBUG: Content-Type:', contentType);
+            
+            if (contentLength === '0') {
+              console.error('❌ DEBUG: Empty response received from server');
+              throw new Error('Empty response from server - check backend logs');
+            }
+            
+            if (!contentType || !contentType.includes('application/json')) {
+              console.error('❌ DEBUG: Invalid content type:', contentType);
+              throw new Error(`Invalid content type: ${contentType}`);
+            }
+            
+            return response.json();
+          })
+          .then(data => {
+            console.log('🔍 DEBUG: Raw API response:', data);
+            
+            // Handle Odoo JSON-RPC response format
+            let responseData = data;
+            if (data && data.result) {
+              responseData = data.result;
+              console.log('🔍 DEBUG: Extracted result from JSON-RPC:', responseData);
+            }
+            
+            if (responseData && responseData.success) {
+              console.log('🔍 DEBUG: API call successful');
+              allOrders = dedupeOrdersById(responseData.data || {});
+              console.log('🔍 DEBUG: Orders data (deduped):', allOrders);
+              console.log('🔍 DEBUG: API meta (ids per state):', responseData.meta || {});
+              
+              updateCounts();
+              renderOrders();
+              console.log('✅ Orders loaded successfully');
+              console.log('🔍 DEBUG: Final allOrders:', allOrders);
+            } else {
+              console.error('🔍 DEBUG: API returned error:', responseData);
+              console.error('🔍 DEBUG: Error details:', responseData.error || 'No error details');
+              // Show empty state if API fails
+              allOrders = {};
+              updateCounts();
+              renderOrders();
+            }
+          })
+          .catch(error => {
+            console.error('🔍 DEBUG: Network or parsing error:', error);
+            console.error('🔍 DEBUG: Error name:', error.name);
+            console.error('🔍 DEBUG: Error message:', error.message);
+            // Show empty state on error
+            allOrders = {};
+            updateCounts();
+            renderOrders();
+          });
+          } catch (error) {
+            console.error('❌ ERROR: loadOrders function failed:', error);
+            console.error('❌ ERROR: Error stack:', error.stack);
+            // Show error on page
+            const errorDiv = document.createElement('div');
+            errorDiv.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: red; color: white; padding: 20px; z-index: 10000; border-radius: 8px;';
+            errorDiv.innerHTML = `<h3>KDS Load Error</h3><p>${error.message}</p><p>Check console for details</p>`;
+            document.body.appendChild(errorDiv);
+          }
+        }
+
+        // Expose for bus-triggered refresh
+        if (typeof window !== 'undefined') {
+          window.loadOrders = loadOrders;
+        }
+
+                // Update the count badges
+                 function updateCounts() {
+           // Use current in-memory orders (already deduped)
+           const orderedCount = (allOrders.paid || []).length;
+           const cookingCount = (allOrders.ready || []).length;
+           const completedCount = (allOrders.completed || []).length;
+
+           document.getElementById('ordered-count').textContent = orderedCount;
+           document.getElementById('cooking-count').textContent = cookingCount;
+           document.getElementById('completed-count').textContent = completedCount;
+
+           // Calculate ALL count from aggregated food items
+           const allFoodItems = aggregateAllFoodItems();
+           const allCount = allFoodItems.length;
+           document.getElementById('all-orders-count').textContent = allCount;
+         }
+
+         // Aggregate all food items from all orders
+         function aggregateAllFoodItems() {
+           const allFoodItems = {};
+           
+           // Get all orders from all statuses (dedup by id to avoid vanishing on re-render)
+           const merged = new Map();
+           (allOrders.paid || []).forEach(o => merged.set(o.id, o));
+           (allOrders.ready || []).forEach(o => merged.set(o.id, o));
+           (allOrders.completed || []).forEach(o => merged.set(o.id, o));
+           const allOrdersList = Array.from(merged.values());
+           
+           allOrdersList.forEach(order => {
+             if (order.items && order.items.length > 0) {
+               order.items.forEach(item => {
+                 const itemKey = item.product_name || item.name || 'Unknown Item';
+                 
+                 if (!allFoodItems[itemKey]) {
+                   allFoodItems[itemKey] = {
+                     name: itemKey,
+                     totalQuantity: 0,
+                     orderedCount: 0,
+                     cookingCount: 0,
+                     completedCount: 0,
+                     orders: []
+                   };
+                 }
+                 
+                 // Add quantity to total
+                 allFoodItems[itemKey].totalQuantity += item.quantity || 1;
+                 
+                 // Determine order status
+                 const orderStatus = getOrderStatus(order);
+                 
+                 // Add to appropriate count
+                 if (orderStatus === 'paid') {
+                   allFoodItems[itemKey].orderedCount += item.quantity || 1;
+                 } else if (orderStatus === 'ready') {
+                   allFoodItems[itemKey].cookingCount += item.quantity || 1;
+                 } else if (orderStatus === 'completed') {
+                   allFoodItems[itemKey].completedCount += item.quantity || 1;
+                 }
+                 
+                 // Add order reference
+                 allFoodItems[itemKey].orders.push({
+                   orderId: order.id,
+                   orderName: order.name || `Order #${order.id}`,
+                   tableName: order.table || 'Walk-in',
+                   quantity: item.quantity || 1,
+                   status: orderStatus
+                 });
+               });
+             }
+           });
+           
+           // Convert to array and sort by total quantity
+           return Object.values(allFoodItems).sort((a, b) => b.totalQuantity - a.totalQuantity);
+         }
+
+         // Render orders in their respective sections
+         function renderOrders() {
+           console.log('🔍 DEBUG: renderOrders() called');
+           const emptyState = document.getElementById('empty-state');
+           
+           console.log('🔍 DEBUG: Empty state element:', emptyState);
+           
+           // Separate orders by status (stable order cards)
+           const orderedOrders = (allOrders.paid || []).slice();
+           const cookingOrders = (allOrders.ready || []).slice();
+           const completedOrders = (allOrders.completed || []).slice();
+           
+           // Aggregate all food items for the ALL section
+           const allFoodItems = aggregateAllFoodItems();
+           
+           const totalOrders = orderedOrders.length + cookingOrders.length + completedOrders.length;
+           
+           console.log(`🔍 DEBUG: Total orders to show: ${totalOrders}`);
+           console.log(`🔍 DEBUG: Ordered: ${orderedOrders.length}, Cooking: ${cookingOrders.length}, Completed: ${completedOrders.length}`);
+           console.log(`🔍 DEBUG: All food items: ${allFoodItems.length}`);
+           
+           // Always show the orders container and sections, even when empty
+           const ordersContainer = document.getElementById('orders-container');
+           ordersContainer.style.visibility = 'visible';
+           ordersContainer.style.position = 'relative';
+           emptyState.style.display = 'none';
+           
+           // Render ordered orders (show empty section if no orders)
+           const orderedContainer = document.getElementById('ordered-orders');
+           if (orderedOrders.length === 0) {
+             orderedContainer.innerHTML = '<div class="empty-section-message" style="text-align: center; padding: 40px; color: #666; font-style: italic;">No orders in this section</div>';
+           } else {
+             orderedContainer.innerHTML = orderedOrders.map(order => createOrderCard(order)).join('');
+           }
+           
+           // Render cooking orders (show empty section if no orders)
+           const cookingContainer = document.getElementById('cooking-orders');
+           if (cookingOrders.length === 0) {
+             cookingContainer.innerHTML = '<div class="empty-section-message" style="text-align: center; padding: 40px; color: #666; font-style: italic;">No orders in this section</div>';
+           } else {
+             cookingContainer.innerHTML = cookingOrders.map(order => createOrderCard(order)).join('');
+           }
+           
+           // Render completed orders (show empty section if no orders)
+           const completedContainer = document.getElementById('completed-orders');
+           if (completedOrders.length === 0) {
+             completedContainer.innerHTML = '<div class="empty-section-message" style="text-align: center; padding: 40px; color: #666; font-style: italic;">No orders in this section</div>';
+           } else {
+             completedContainer.innerHTML = completedOrders.map(order => createOrderCard(order)).join('');
+           }
+
+           // Render ALL food items (show empty section if no items)
+           const allOrdersContainer = document.getElementById('all-orders-grid');
+           if (allFoodItems.length === 0) {
+             allOrdersContainer.innerHTML = '<div class="empty-section-message" style="text-align: center; padding: 40px; color: #666; font-style: italic;">No food items to display</div>';
+           } else {
+             allOrdersContainer.innerHTML = allFoodItems.map(item => createAllFoodItemCard(item)).join('');
+           }
+           
+           // Bind onclick events after rendering (only if there are orders)
+           if (totalOrders > 0) {
+             bindFoodItemEvents();
+           }
+         }
+
+         // Bind onclick events to food items
+         function bindFoodItemEvents() {
+           console.log('🔍 DEBUG: Binding food item events');
+           console.log('🔍 DEBUG: completeFoodItem function available:', typeof window.completeFoodItem === 'function');
+           
+           // Bind events to regular food items
+           const foodItems = document.querySelectorAll('.food-item');
+           console.log(`🔍 DEBUG: Found ${foodItems.length} food items`);
+           
+           foodItems.forEach((item, index) => {
+             // Multiple fallback methods to get orderId and lineId
+             let orderId = item.dataset.orderId || item.getAttribute('data-order-id');
+             let lineId = item.dataset.lineId || item.getAttribute('data-line-id');
+             
+             // Additional validation and debugging
+             if (!orderId || orderId === 'undefined') {
+               console.error(`❌ ERROR: Food item ${index} missing orderId:`, {
+                 element: item,
+                 dataset: item.dataset,
+                 attributes: Array.from(item.attributes).map(attr => `${attr.name}="${attr.value}"`),
+                 innerHTML: item.innerHTML.substring(0, 100)
+               });
+               return; // Skip this item
+             }
+             
+             if (!lineId || lineId === 'undefined') {
+               console.error(`❌ ERROR: Food item ${index} missing lineId:`, {
+                 element: item,
+                 dataset: item.dataset,
+                 attributes: Array.from(item.attributes).map(attr => `${attr.name}="${attr.value}"`),
+                 innerHTML: item.innerHTML.substring(0, 100)
+               });
+               return; // Skip this item
+             }
+             
+             console.log(`🔍 DEBUG: Food item ${index}: orderId=${orderId}, lineId=${lineId}`);
+             
+             // Remove existing onclick to prevent duplicates
+             item.removeAttribute('onclick');
+             
+             // Check if this item is in the cooking section (ready orders)
+             const orderCard = item.closest('.kds-order-card');
+             const isReadyOrder = orderCard && orderCard.dataset.orderStatus === 'ready';
+             
+             // Only add click handlers if not a completed tab item or if it's in the cooking section
+             if (!item.classList.contains('completed-tab-item') || isReadyOrder) {
+               // Add click event listener with error handling
+               item.addEventListener('click', function(e) {
+                 console.log(`🔍 DEBUG: Food item clicked: orderId=${orderId}, lineId=${lineId}`);
+                 console.log(`🔍 DEBUG: Event target:`, e.target);
+                 console.log(`🔍 DEBUG: Current target:`, e.currentTarget);
+                 console.log(`🔍 DEBUG: Is ready order:`, isReadyOrder);
+                 e.preventDefault();
+                 e.stopPropagation();
+                 
+                 try {
+                   // Ensure the function is available
+                   if (typeof window.completeFoodItem === 'function') {
+                     console.log(`🔍 DEBUG: Calling window.completeFoodItem(${orderId}, ${lineId}, this)`);
+                     window.completeFoodItem(orderId, lineId, this);
+                   } else if (typeof completeFoodItem === 'function') {
+                     console.log(`🔍 DEBUG: Calling completeFoodItem(${orderId}, ${lineId}, this)`);
+                     completeFoodItem(orderId, lineId, this);
+                   } else {
+                     console.error('🔍 DEBUG: completeFoodItem function not found anywhere!');
+                     alert('Error: completeFoodItem function not available. Please refresh the page.');
+                   }
+                 } catch (error) {
+                   console.error('🔍 DEBUG: Error in click handler:', error);
+                   alert('Error clicking food item: ' + error.message);
+                 }
+               });
+               
+               // Also add inline onclick as backup
+               item.setAttribute('onclick', `console.log('🔍 DEBUG: Inline onclick triggered for food item ${lineId}'); if(typeof window.completeFoodItem === 'function') { window.completeFoodItem('${orderId}', '${lineId}', this); } else { console.error('completeFoodItem not available in inline onclick'); }`);
+             } else {
+               console.log(`🔍 DEBUG: Skipping click handler for completed tab item: orderId=${orderId}, lineId=${lineId}`);
+             }
+           });
+           
+           // Bind events to summary food items
+           const summaryItems = document.querySelectorAll('.summary-food-item');
+           console.log(`🔍 DEBUG: Found ${summaryItems.length} summary food items`);
+           
+           summaryItems.forEach((item, index) => {
+             // Multiple fallback methods to get orderId and lineId
+             let orderId = item.dataset.orderId || item.getAttribute('data-order-id');
+             let lineId = item.dataset.lineId || item.getAttribute('data-line-id');
+             
+             // Additional validation and debugging
+             if (!orderId || orderId === 'undefined') {
+               console.error(`❌ ERROR: Summary item ${index} missing orderId:`, {
+                 element: item,
+                 dataset: item.dataset,
+                 attributes: Array.from(item.attributes).map(attr => `${attr.name}="${attr.value}"`),
+                 innerHTML: item.innerHTML.substring(0, 100)
+               });
+               return; // Skip this item
+             }
+             
+             if (!lineId || lineId === 'undefined') {
+               console.error(`❌ ERROR: Summary item ${index} missing lineId:`, {
+                 element: item,
+                 dataset: item.dataset,
+                 attributes: Array.from(item.attributes).map(attr => `${attr.name}="${attr.value}"`),
+                 innerHTML: item.innerHTML.substring(0, 100)
+               });
+               return; // Skip this item
+             }
+             
+             console.log(`🔍 DEBUG: Summary item ${index}: orderId=${orderId}, lineId=${lineId}`);
+             
+             // Remove existing onclick to prevent duplicates
+             item.removeAttribute('onclick');
+             
+             // Check if this item is in the cooking section (ready orders)
+             const orderCard = item.closest('.kds-order-card');
+             const isReadyOrder = orderCard && orderCard.dataset.orderStatus === 'ready';
+             
+             // Summary items should always be clickable in the cooking section
+             if (isReadyOrder) {
+               // Add click event listener with error handling
+               item.addEventListener('click', function(e) {
+                 console.log(`🔍 DEBUG: Summary item clicked: orderId=${orderId}, lineId=${lineId}`);
+                 console.log(`🔍 DEBUG: Event target:`, e.target);
+                 console.log(`🔍 DEBUG: Current target:`, e.currentTarget);
+                 console.log(`🔍 DEBUG: Is ready order:`, isReadyOrder);
+                 e.preventDefault();
+                 e.stopPropagation();
+                 
+                 try {
+                   // Ensure the function is available
+                   if (typeof window.completeFoodItem === 'function') {
+                     console.log(`🔍 DEBUG: Calling window.completeFoodItem(${orderId}, ${lineId}, this)`);
+                     window.completeFoodItem(orderId, lineId, this);
+                   } else if (typeof completeFoodItem === 'function') {
+                     console.log(`🔍 DEBUG: Calling completeFoodItem(${orderId}, ${lineId}, this)`);
+                     completeFoodItem(orderId, lineId, this);
+                   } else {
+                     console.error('🔍 DEBUG: completeFoodItem function not found anywhere!');
+                     alert('Error: completeFoodItem function not available. Please refresh the page.');
+                   }
+                 } catch (error) {
+                   console.error('🔍 DEBUG: Error in click handler:', error);
+                   alert('Error clicking summary item: ' + error.message);
+                 }
+               });
+               
+               // Also add inline onclick as backup
+               item.setAttribute('onclick', `console.log('🔍 DEBUG: Inline onclick triggered for summary item ${lineId}'); if(typeof window.completeFoodItem === 'function') { window.completeFoodItem('${orderId}', '${lineId}', this); } else { console.error('completeFoodItem not available in inline onclick'); }`);
+             } else {
+               console.log(`🔍 DEBUG: Skipping click handler for summary item not in cooking section: orderId=${orderId}, lineId=${lineId}`);
+             }
+           });
+
+           
+           
+                        // Test click events and validate data attributes
+             console.log('🔍 DEBUG: Testing click events on food items');
+             const testItems = document.querySelectorAll('.food-item, .summary-food-item');
+           testItems.forEach((item, index) => {
+             const orderId = item.dataset.orderId || item.getAttribute('data-order-id');
+             const lineId = item.dataset.lineId || item.getAttribute('data-line-id');
+             
+             console.log(`🔍 DEBUG: Test item ${index}:`, {
+               element: item,
+               hasClickListeners: item.onclick !== null,
+               dataset: item.dataset,
+               onclickAttribute: item.getAttribute('onclick'),
+               orderId: orderId,
+               lineId: lineId,
+               dataOrderIdAttr: item.getAttribute('data-order-id'),
+               dataLineIdAttr: item.getAttribute('data-line-id'),
+               isValid: !!(orderId && lineId && orderId !== 'undefined' && lineId !== 'undefined')
+             });
+             
+             // Warn about invalid items
+             if (!orderId || orderId === 'undefined') {
+               console.warn(`⚠️ WARNING: Item ${index} has invalid orderId: ${orderId}`);
+             }
+             if (!lineId || lineId === 'undefined') {
+               console.warn(`⚠️ WARNING: Item ${index} has invalid lineId: ${lineId}`);
+             }
+           });
+         }
+
+                          // Create an order card
+         function createOrderCard(order) {
+           const tableName = order.table || 'Walk-in';
+           const customerCount = order.customer_count || 1;
+           const orderType = order.order_type || 'Dine In';
+           const orderNumber = order.name || `Order #${order.id}`;
+           
+           // Determine order status based on items
+           const orderStatus = getOrderStatus(order);
+           // For cooking section (ready orders), we want items to remain clickable even if completed
+            const isCompletedOrder = orderStatus === 'completed';
+            const isReadyOrder = orderStatus === 'ready';
+            const isNewOrder = orderStatus === 'paid';
+           
+           return `
+             <div class="kds-order-card" data-order-id="${order.id}" data-order-status="${orderStatus}">
+               <div class="kds-order-header">
+                 <div class="kds-order-id">
+                   <div style="font-size: 16px; font-weight: bold;">${tableName}</div>
+                   <div style="font-size: 12px; color: #666;">${orderNumber}</div>
+                   <div style="font-size: 11px; color: #28a745; margin-top: 2px;" id="completion-status-${order.id}">
+                     ${getCompletionStatusText(order)}
+                   </div>
+                   <div style="font-size: 12px; color: #007bff; margin-top: 4px; font-weight: bold;" id="order-time-${order.id}">
+                     ⏰ ${order.display_time || '--:--'}
+                   </div>
+                 </div>
+                 <div class="kds-guest-count">
+                   <span>👥</span> ${customerCount}
+                 </div>
+               </div>
+               
+               
+               
+               ${!isCompletedOrder ? `
+               <div class="kds-order-buttons">
+                 <button class="kds-status-btn ${getStatusClass(orderStatus)}" onclick="updateOrderStatus(${order.id},'${orderStatus === 'paid' ? 'cooking' : 'served'}')">
+                    ${getStatusText(orderStatus)}
+                 </button>
+                 ${isReadyOrder ? `<button class="kds-reset-btn" onclick="resetOrder(${order.id}, this)" title="Reset Order">🔄 Reset</button>` : ''}
+                 <button class="kds-type-btn">${orderType}</button>
+                 <!-- <div class="kds-timer">
+                   <span>⏱</span> 0'
+                 </div> -->
+               </div>
+               ` : `
+               <div class="kds-order-buttons">
+                 <button class="kds-status-btn completed" onclick="markOrderServed(${order.id})" style="background: #28a745; color: white;">
+                   🍽️ Mark as Served
+                 </button>
+                  <button class="kds-reset-btn" onclick="resetOrder(${order.id}, this)" title="Reset Order">
+                    🔄 Reset
+                  </button>
+                 <button class="kds-type-btn">${orderType}</button>
+                 <!-- <div class="kds-timer">
+                   <span>⏱</span> 0'
+                 </div> -->
+               </div>
+               `}
+               
+               <div class="kds-order-items">
+                                   <div style="font-weight: bold; margin-bottom: 10px; color: #333; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+                    🍽️ Food Items (${order.items.length})
+                    ${isReadyOrder ? '<span style="color: #28a745; margin-left: 10px;">✅ All items are cooked</span>' : ''}
+                  </div>
+                 
+                 <!-- Progress bar for order completion -->
+                 <div style="margin-bottom: 10px;">
+                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                     <span style="font-size: 12px; color: #666;">Progress</span>
+                     <span style="font-size: 12px; color: #666;" id="progress-${order.id}">
+                       ${isCompletedOrder ? '100%' : getOrderProgress(order) + '%'}
+                     </span>
+                   </div>
+                   <div style="width: 100%; height: 6px; background: #e9ecef; border-radius: 3px; overflow: hidden;">
+                     <div style="width: ${isCompletedOrder ? '100%' : getOrderProgress(order)}%; height: 100%; background: linear-gradient(90deg, #28a745, #20c997); transition: width 0.3s ease;" id="progress-bar-${order.id}"></div>
+                   </div>
+                 </div>
+                 
+                 <!-- Ready items summary for cooking orders -->
+                  ${isReadyOrder ? `
+                   <div style="background: linear-gradient(135deg, #fff3cd, #ffeaa7); border-radius: 8px; padding: 12px; margin-bottom: 15px; border: 2px solid #ffc107; box-shadow: 0 2px 8px rgba(255, 193, 7, 0.2);">
+                     <!-- <div style="font-weight: bold; color: #856404; margin-bottom: 10px; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+                       <span>🍽️</span> Items Ready to Serve
+                     </div> -->
+                     <div style="display: grid; gap: 6px;">
+                        ${order.items.filter(item => item.notes && item.notes.includes('✅ Completed') && !item.notes.includes('✅ Ready Completed')).map((item, index) => `
+                         <div class="summary-food-item" 
+                              style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(255, 255, 255, 0.7); border-radius: 6px; border-left: 4px solid #ffc107; cursor: pointer; transition: all 0.3s ease;"
+                              data-order-id="${order.id}"
+                              data-line-id="${item.line_id}"
+                              onclick="console.log('🔍 DEBUG: Inline onclick triggered for summary item ${item.line_id}'); if(typeof window.completeFoodItem === 'function') { window.completeFoodItem(${order.id}, ${item.line_id}, this); } else { console.error('completeFoodItem not available'); }">
+                           <div style="display: flex; align-items: center; gap: 8px;">
+                             <span style="font-weight: bold; color: #856404;">${item.quantity}x</span>
+                             <span style="font-weight: 500; color: #856404;">${item.product_name}</span>
+                           </div>
+                           <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
+                             <span style="color: #856404; font-weight: bold; font-size: 14px;">🖱️ Click to Serve</span>
+                             ${item.completion_time ? `<small style="color: #6c757d; font-size: 10px;">⏰ ${item.completion_time}</small>` : ''}
+                           </div>
+                         </div>
+                       `).join('')}
+                     <!-- </div>
+                     <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 193, 7, 0.3); font-size: 12px; color: #856404; text-align: center;">
+                       🚀 Click items to mark as served
+                     </div>
+                   </div> -->
+                 ` : ''}
+                 
+                 <!-- All food items -->
+                  ${order.items.map((item, index) => {
+                    const isCompleted = item.notes && item.notes.includes('✅ Completed');
+                    const isReadyCompleted = item.notes && item.notes.includes('✅ Ready Completed');
+                   
+                   // In cooking orders, only show items that are NOT completed (✅ Completed) to avoid duplication
+                   // Items that are ✅ Completed are shown in the summary section above
+                    // In the Cooking section (ready), we show only items not yet ready-completed.
+                    // Completed-only (not ready-completed) items appear in the yellow summary box for serving.
+                    if (isReadyOrder && isCompleted && !isReadyCompleted) return '';
+                   
+                   const itemClass = isReadyCompleted ? 'ready-completed' : (isCompleted ? 'completed' : '');
+                   let statusIcon = '⏳';
+                   if (isReadyCompleted) {
+                     statusIcon = '🍽️';
+                    } else if (isCompleted && isReadyOrder) {
+                      statusIcon = '🖱️';
+                   } else if (isCompleted) {
+                     statusIcon = '✅';
+                   }
+                   
+                   // For completed orders, show all items as completed and faded out
+                   // But don't apply this to items in the cooking section (ready orders)
+                   const completedTabClass = isCompletedOrder ? 'completed-tab-item' : '';
+                   const completedTabStyle = isCompletedOrder ? 'opacity: 0.6; pointer-events: none;' : '';
+                   
+                   // Add inline onclick as fallback for non-completed orders and cooking section items
+                   const onclickAttribute = (!isCompletedOrder || isReadyOrder) ? `onclick="console.log('🔍 DEBUG: Inline onclick triggered for item ${item.line_id}'); if(typeof window.completeFoodItem === 'function') { window.completeFoodItem(${order.id}, ${item.line_id}, this); } else { console.error('completeFoodItem not available'); }"` : '';
+                   
+                   return `
+                     <div class="kds-order-item food-item ${itemClass} ${completedTabClass}" 
+                          data-order-id="${order.id}" 
+                          data-line-id="${item.line_id}"
+                          data-item-index="${index}"
+                          style="${completedTabStyle}"
+                          ${onclickAttribute}>
+                                               <div class="item-header">
+                          <span class="item-quantity">${item.quantity}x</span>
+                          <span class="item-name">${item.product_name}</span>
+                          <span class="item-status">${isCompletedOrder ? '✅' : statusIcon}</span>
+                        </div>
+                       <!-- ${item.notes ? `<div class="item-notes"><small style="color: #666;">📝 ${item.notes}</small></div>` : ''} -->
+                     </div>
+                   `;
+                 }).join('')}
+               </div>
+               
+               ${order.notes ? `
+                 <div class="kds-order-notes">
+                   <strong>📋 Order Notes:</strong> ${order.notes}
+                 </div>
+               ` : ''}
+               
+               <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; font-size: 12px; color: #666;">
+                 <div>👤 Server: ${order.server || 'Unknown'}</div>
+               </div>
+             </div>
+           `;
+         }
+
+                 // Create an ALL food item card
+         function createAllFoodItemCard(item) {
+           return `
+             <div class="all-food-item">
+               <div class="all-food-item-header">
+                 <div class="all-food-item-name">${item.name}</div>
+                 <div class="all-food-item-count">${item.totalQuantity}</div>
+               </div>
+               <div class="all-food-item-details">
+                 ${item.orderedCount > 0 ? `<span class="all-food-item-status ordered">🆕 ${item.orderedCount}</span>` : ''}
+                 ${item.cookingCount > 0 ? `<span class="all-food-item-status cooking">🍳 ${item.cookingCount}</span>` : ''}
+                 ${item.completedCount > 0 ? `<span class="all-food-item-status completed">✅ ${item.completedCount}</span>` : ''}
+               </div>
+               <div style="font-size: 11px; color: #666; margin-top: 5px;">
+                 📋 ${item.orders.length} order${item.orders.length > 1 ? 's' : ''}
+               </div>
+             </div>
+           `;
+         }
+
+        // Get status class for styling
+        function getStatusClass(status) {
+          switch(status) {
+            case 'paid': return 'to-cook';
+            case 'cooking': return 'to-cook';
+            case 'ready': return 'ready';
+            case 'served': return 'completed';
+            default: return 'to-cook';
+          }
+        }
+
+                 // Get status text
+         function getStatusText(status) {
+           switch(status) {
+             case 'paid': return '🔄 Start Cooking';
+             case 'cooking': return '✅ Mark Ready';
+             case 'ready': return '🎉 Mark Done';
+             case 'served': return '✅ Completed';
+             default: return '🔄 Start Cooking';
+           }
+         }
+         
+         // Get next status for progression
+         function getNextStatus(currentStatus) {
+           switch(currentStatus) {
+             case 'cooking': return 'served';
+             default: return 'cooking';
+           }
+         }
+         
+         // Get status description
+         function getStatusDescription(status) {
+           switch(status) {
+             case 'paid': return 'Order placed (draft/paid), ready to cook';
+             case 'cooking': return 'Currently being prepared';
+             case 'ready': return 'Ready to serve';
+             case 'served': return 'Order completed';
+             default: return 'Order placed (draft/paid), ready to cook';
+           }
+         }
+         
+         // Determine order status based on items
+         function getOrderStatus(order) {
+           if (!order.items || order.items.length === 0) return 'paid';
+           
+           const readyCompletedItems = order.items.filter(item => 
+             item.notes && item.notes.includes('✅ Ready Completed')
+           ).length;
+           
+           const completedItems = order.items.filter(item => 
+             item.notes && item.notes.includes('✅ Completed')
+           ).length;
+           
+           const totalItems = order.items.length;
+           
+           // Only move to completed when all are ready-completed
+           if (readyCompletedItems === totalItems && totalItems > 0) {
+             return 'completed';
+           }
+           // Only move to cooking when all items are completed
+           if (completedItems === totalItems && totalItems > 0) {
+             return 'ready';
+           }
+           // Otherwise, remain in ordered
+           return 'paid';
+         }
+         
+         // Get status badge color
+         function getStatusBadgeColor(status) {
+           switch(status) {
+             case 'paid': return '#007bff'; // Blue for new orders
+             case 'ready': return '#ffc107'; // Yellow for cooking
+             case 'completed': return '#28a745'; // Green for completed
+             default: return '#6c757d'; // Gray for unknown
+           }
+         }
+         
+         // Get status badge text
+         function getStatusBadgeText(status) {
+           switch(status) {
+             case 'paid': return '🆕 New Order';
+             case 'ready': return '🍳 Cooking';
+             case 'completed': return '✅ Completed';
+             default: return '❓ Unknown';
+           }
+         }
+         
+         // Calculate order progress percentage
+         function getOrderProgress(order) {
+           if (!order.items || order.items.length === 0) return 0;
+           
+           const readyCompletedItems = order.items.filter(item => 
+             item.notes && item.notes.includes('✅ Ready Completed')
+           ).length;
+           
+           const completedItems = order.items.filter(item => 
+             item.notes && item.notes.includes('✅ Completed')
+           ).length;
+           
+           const totalCompleted = completedItems + readyCompletedItems;
+           return Math.round((totalCompleted / order.items.length) * 100);
+         }
+         
+         // Get completion status text
+         function getCompletionStatusText(order) {
+           if (!order.items || order.items.length === 0) return '';
+           
+           const readyCompletedItems = order.items.filter(item => 
+             item.notes && item.notes.includes('✅ Ready Completed')
+           ).length;
+           
+           const completedItems = order.items.filter(item => 
+             item.notes && item.notes.includes('✅ Completed')
+           ).length;
+           
+           const totalItems = order.items.length;
+           
+           if (completedItems === 0 && readyCompletedItems === 0) {
+             return '⏳ Order placed, ready to start cooking';
+           } 
+           else if (readyCompletedItems === totalItems) {
+             return '✅ All items ready completed!';
+           }
+           else if (completedItems === totalItems) {
+             return '✅ All items completed!';
+           }
+           else {
+             const totalCompleted = completedItems + readyCompletedItems;
+             return `🔄 ${totalCompleted}/${totalItems} items completed`;
+           }
+         }
+         
+         // Get order completion time (latest completion time)
+         function getOrderCompletionTime(order) {
+           if (!order.items || order.items.length === 0) return null;
+           
+           const completedItems = order.items.filter(item => 
+             item.notes && (item.notes.includes('✅ Completed') || item.notes.includes('✅ Ready Completed'))
+           );
+           
+           if (completedItems.length === 0) return null;
+           
+           // Find the latest completion time
+           let latestTime = null;
+           completedItems.forEach(item => {
+             if (item.completion_time) {
+               if (!latestTime || item.completion_time > latestTime) {
+                 latestTime = item.completion_time;
+               }
+             }
+           });
+           
+           return latestTime;
+         }
+
+         // Update order status
+         function updateOrderStatus(orderId, newStatus) {
+           console.log(`Updating order ${orderId} to status: ${newStatus}`);
+           
+           // Show loading state
+           const button = event.target;
+           const originalText = button.textContent;
+           button.textContent = '⏳ Updating...';
+           button.disabled = true;
+
+            if (newStatus === 'cooking') {
+                fetch(`/kds/api/orders/${orderId}/start-cooking`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({})
+                })
+                .then(response => response.json())
+                .then(data => {
+                    let responseData = data.result || data;
+                    if (responseData.success) {
+                        showNotification('Order started cooking!', 'success');
+                        loadOrders();
+                    } else {
+                        showNotification(`Error: ${responseData.error}`, 'error');
+                        button.textContent = originalText;
+                        button.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error starting cooking:', error);
+                    showNotification('Network error starting cooking.', 'error');
+                    button.textContent = originalText;
+                    button.disabled = false;
+                });
+                return;
+            }
+
+            if (newStatus === 'served') {
+                fetch(`/kds/api/orders/${orderId}/mark-done`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({})
+                })
+                .then(response => response.json())
+                .then(data => {
+                    let responseData = data.result || data;
+                    if (responseData.success) {
+                        showNotification('Order marked as done!', 'success');
+                        loadOrders();
+                    } else {
+                        showNotification(`Error: ${responseData.error}`, 'error');
+                        button.textContent = originalText;
+                        button.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error marking order as done:', error);
+                    showNotification('Network error marking order as done.', 'error');
+                    button.textContent = originalText;
+                    button.disabled = false;
+                });
+                return;
+            }
+           
+           fetch(`/kds/api/orders/${orderId}/status`, {
+             method: 'POST',
+             headers: {
+               'Content-Type': 'application/json',
+             },
+             body: JSON.stringify({status: newStatus})
+           })
+           .then(response => response.json())
+           .then(data => {
+             // Handle Odoo JSON-RPC response format
+             let responseData = data;
+             if (data && data.result) {
+               responseData = data.result;
+             }
+             
+                           if (responseData.success) {
+                console.log(`✅ Order ${orderId} status updated to ${newStatus}`);
+                
+                // If the order is moved to 'ready' (cooking) or 'served' (completed)
+                if (newStatus === 'ready' || newStatus === 'served') {
+                  const orderCard = document.querySelector(`[data-order-id="${orderId}"]`);
+                  if (orderCard) {
+                    const foodItems = orderCard.querySelectorAll('.food-item[data-order-id][data-line-id]');
+                    console.log(`🔍 DEBUG: Found ${foodItems.length} food items in order ${orderId} for bulk completion.`);
+                    
+                    const completionPromises = [];
+                    foodItems.forEach(itemElement => {
+                      const lineId = itemElement.dataset.lineId;
+                      const isReadyCompleted = itemElement.classList.contains('ready-completed');
+                      const isCompleted = itemElement.classList.contains('completed');
+                      
+                      // Only complete items that are not already ready-completed or completed
+                      if (!isReadyCompleted && !isCompleted) {
+                        console.log(`🔍 DEBUG: Automatically completing item lineId: ${lineId}`);
+                        // Call completeFoodItem for each item and collect its promise
+                        completionPromises.push(completeFoodItem(orderId, lineId, itemElement));
+                      } else {
+                        console.log(`🔍 DEBUG: Item lineId: ${lineId} already completed or ready-completed, skipping auto-completion.`);
+                      }
+                    });
+
+                    // Wait for all item completion promises to resolve before reloading orders
+                    Promise.all(completionPromises)
+                      .then(() => {
+                        console.log(`✅ DEBUG: All individual items for order ${orderId} processed. Reloading orders.`);
+                        loadOrders();
+                        showNotification(`Order moved to ${getStatusText(newStatus)}`, 'success');
+                      })
+                      .catch(error => {
+                        console.error(`❌ ERROR: Error during bulk item completion for order ${orderId}:`, error);
+                        showNotification(`Error during bulk item completion: ${error.message}`, 'error');
+                        loadOrders(); // Still reload to reflect any partial changes
+                      });
+                  } else {
+                    // If orderCard is not found, just reload orders and show notification
+                    loadOrders();
+                    showNotification(`Order moved to ${getStatusText(newStatus)}`, 'success');
+                  }
+                } else {
+                  // For other status updates (e.g., 'cooking' from 'paid'), just reload orders
+                  loadOrders();
+                  showNotification(`Order moved to ${getStatusText(newStatus)}`, 'success');
+                }
+              } else {
+               console.error('Error updating order:', responseData.error);
+               showNotification('Failed to update order status', 'error');
+               button.textContent = originalText;
+               button.disabled = false;
+             }
+           })
+           .catch(error => {
+             console.error('Error:', error);
+             showNotification('Network error updating order', 'error');
+             button.textContent = originalText;
+             button.disabled = false;
+           });
+         }
+         
+                   // Show notification
+          function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+              position: fixed;
+              top: 20px;
+              right: 20px;
+              padding: 15px 20px;
+              border-radius: 8px;
+              color: white;
+              font-weight: bold;
+              z-index: 1000;
+              animation: slideIn 0.3s ease;
+            `;
+            
+            if (type === 'success') {
+              notification.style.backgroundColor = '#28a745';
+            } else if (type === 'error') {
+              notification.style.backgroundColor = '#dc3545';
+            } else {
+              notification.style.backgroundColor = '#007bff';
+            }
+            
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+              notification.style.animation = 'slideOut 0.3s ease';
+              setTimeout(() => {
+                if (notification.parentNode) {
+                  notification.parentNode.removeChild(notification);
+                }
+              }, 300);
+            }, 3000);
+          }
+          
+
+
+           // Make the function globally accessible
+           window.completeFoodItem = completeFoodItem;
+           
+           // Also make it available in the global scope for inline onclick
+           if (typeof window !== 'undefined') {
+             window.completeFoodItem = completeFoodItem;
+           }
+
+          // Mark order as served
+           function markOrderServed(orderId) {
+             console.log(`🔍 DEBUG: Marking order ${orderId} as served`);
+             
+             // Validate orderId
+             if (!orderId || orderId === 'undefined') {
+               console.error('❌ ERROR: Invalid orderId for markOrderServed:', orderId);
+               showNotification('Error: Invalid order ID', 'error');
+               return;
+             }
+             
+             // Show loading state
+             const button = event.target;
+             const originalText = button.textContent;
+             button.textContent = '⏳ Marking as Served...';
+             button.disabled = true;
+             
+             // Get order card for reference
+             const orderCard = document.querySelector(`[data-order-id="${orderId}"]`);
+             if (!orderCard) {
+               console.error('❌ ERROR: Order card not found for orderId:', orderId);
+               showNotification('Error: Order not found on page', 'error');
+               button.textContent = originalText;
+               button.disabled = false;
+               return;
+             }
+             
+             console.log(`🔍 DEBUG: Found order card for ${orderId}, proceeding with mark as served`);
+             
+             fetch(`/kds/api/orders/${orderId}/mark-served`, {
+               method: 'POST',
+               headers: {
+                 'Content-Type': 'application/json',
+               },
+               body: JSON.stringify({})
+             })
+             .then(response => {
+               console.log(`🔍 DEBUG: Mark served response status: ${response.status}`);
+               if (!response.ok) {
+                 throw new Error(`HTTP error! status: ${response.status}`);
+               }
+               return response.json();
+             })
+             .then(data => {
+               console.log(`🔍 DEBUG: Mark served response data:`, data);
+               
+               // Handle Odoo JSON-RPC response format
+               let responseData = data;
+               if (data && data.result) {
+                 responseData = data.result;
+               }
+               
+               if (responseData.success) {
+                 console.log(`✅ Order ${orderId} successfully marked as served`);
+                 
+                 // Update ALL section items for this order before removing
+                 updateAllSectionForServedOrder(orderId);
+                 
+                 // Add fade-out animation to the order card
+                 orderCard.style.transition = 'all 0.5s ease-out';
+                 orderCard.style.opacity = '0.3';
+                 orderCard.style.transform = 'scale(0.95)';
+                 orderCard.style.backgroundColor = '#d4edda';
+                 
+                 // Remove the order card from the display after animation
+                 setTimeout(() => {
+                   if (orderCard && orderCard.parentNode) {
+                     orderCard.parentNode.removeChild(orderCard);
+                     console.log(`🔍 DEBUG: Order card ${orderId} removed from DOM`);
+                   }
+                   
+                   // Update counts after removal
+                   updateOrderCounts();
+                   
+                   // Show success notification
+                   showNotification(`✅ Order marked as served and removed from display`, 'success');
+                   
+                   // Reload orders to ensure backend consistency (but don't show the served order)
+                   setTimeout(() => {
+                     loadOrders();
+                   }, 1000);
+                   
+                 }, 500);
+                 
+               } else {
+                 console.error('❌ ERROR: Failed to mark order as served:', responseData.error);
+                 showNotification(`Failed to mark order as served: ${responseData.error}`, 'error');
+                 button.textContent = originalText;
+                 button.disabled = false;
+               }
+             })
+             .catch(error => {
+               console.error('❌ ERROR: Network error marking order as served:', error);
+               showNotification('Network error marking order as served', 'error');
+               button.textContent = originalText;
+               button.disabled = false;
+             });
+           }
+           // Function to reset an entire order
+            function resetOrder(orderId, element) {
+              console.log(`Resetting order ${orderId}`);
+              
+              // Show loading state
+              const originalText = element.textContent;
+              element.textContent = '⏳ Resetting...';
+              element.disabled = true;
+              
+              fetch(`/kds/api/orders/${orderId}/reset`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({})
+              })
+              .then(response => response.json())
+              .then(data => {
+                let responseData = data.result || data;
+                if (responseData.success) {
+                  showNotification('Order reset successfully!', 'success');
+                  loadOrders(); // Refresh the display
+                } else {
+                  showNotification(`Error: ${responseData.error}`, 'error');
+                  element.textContent = originalText;
+                  element.disabled = false;
+                }
+              })
+              .catch(error => {
+                console.error('Error resetting order:', error);
+                showNotification('Network error resetting order.', 'error');
+                element.textContent = originalText;
+                element.disabled = false;
+              });
+            }
+
+                  // Cleanup on page unload
+          window.addEventListener('beforeunload', function() {
+            if (refreshInterval) {
+              clearInterval(refreshInterval);
+            }
+          });
+        ]]></script>
+    </t>
+   </template>
+ </odoo>
