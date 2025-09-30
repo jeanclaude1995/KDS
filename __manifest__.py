@@ -26,6 +26,9 @@
         'web.assets_frontend': [
             'kitchen_display/static/src/js/kds_bus.js',
         ],
+        'point_of_sale.assets': [
+            'kitchen_display/static/src/js/pos_orderline_fix.js',
+        ],
     },
     'installable': True,
     'application': True,
