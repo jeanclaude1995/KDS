@@ -927,7 +927,7 @@
         <!-- Header -->
         <div class="kds-header">
           <div style="display: flex; align-items: center; gap: 15px;">
-            <div style="width: 24px; height: 24px; background: #007bff; border-radius: 4px;"></div>
+            <img src="/kitchen_display/static/src/img/kds_logo.png" alt="KDS Logo" style="height: 60px; width: auto;" />
             <h1 class="kds-title">Kitchen Display System</h1>
           </div>
           <button class="kds-close-btn" onclick="window.close()">

@@ -30,6 +30,10 @@
             'kitchen_display/static/src/js/pos_orderline_fix.js',
         ],
     },
+    'images': [
+        'static/src/img/kds_logo.png',
+    ],
+    'icon': 'static/src/img/kds_logo.png',
     'installable': True,
     'application': True,
     'auto_install': False,
