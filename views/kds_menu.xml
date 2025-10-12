@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <record id="action_kds_dashboard" model="ir.actions.act_url">
+            <field name="name">KDS Dashboard</field>
+            <field name="url">/kds</field>
+            <field name="target">new</field>
+        </record>
+        
+        <menuitem id="menu_kds_root" name="KDS" sequence="30"/>
+        <menuitem id="menu_kds_dashboard" name="Dashboard" parent="menu_kds_root" action="action_kds_dashboard"/>
+    </data>
+</odoo>

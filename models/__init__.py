@@ -1,1 +1,1 @@
-from . import kitchen_order
+from . import kds_order

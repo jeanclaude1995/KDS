@@ -1,39 +1,24 @@
 {
-    'name': 'Kitchen Display System',
-    'version': '1.0',
+    'name': 'Kitchen Display System (KDS)',
+    'version': '1.0.0',
     'category': 'Point of Sale',
-    'summary': 'Display POS Orders for the kitchen staff',
+    'summary': 'KDS that integrates with POS orders: ordered -> cooking -> completed -> served',
     'description': """
-        Kitchen Display System for Odoo POS
-        ===================================
-        
-        This module provides a kitchen display system that automatically shows
-        orders from the Point of Sale system to kitchen staff.
-        
-        Features:
-        - Automatic order movement from POS to kitchen display
-        - Real-time order status updates
-        - Order workflow management (To cook → Ready → Completed)
-        - Priority calculation based on order amount
-        - Guest count and order type tracking
+    Kitchen Display System for Odoo 19.
+    Creates kds.order records linked to pos.order and provides an OWL-based KDS UI
+    with realtime updates via the bus.
     """,
-    'author': 'Jean Claude',
-    'depends': ['point_of_sale', 'website', 'bus'],
+    'author': 'jean claude',
+    'website': '',
+    'license': 'LGPL-3',
+    'depends': ['base', 'point_of_sale', 'bus', 'web'],
     'data': [
-        'views/kds_template.xml',
+        'security/kds_security.xml',
+        'security/ir.model.access.csv',
+        'views/kds_page.xml',
+        'views/kds_menu.xml',
+        'views/kds_view.xml',
     ],
-    'assets': {
-        'web.assets_frontend': [
-            'kitchen_display/static/src/js/kds_bus.js',
-        ],
-        'point_of_sale.assets': [
-            'kitchen_display/static/src/js/pos_orderline_fix.js',
-        ],
-    },
-    'images': [
-        'static/src/img/kds_logo.png',
-    ],
-    'icon': 'static/src/img/kds_logo.png',
     'installable': True,
     'application': True,
     'auto_install': False,

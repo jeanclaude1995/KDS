@@ -1,0 +1,1548 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="kds_page" name="KDS Standalone Page">
+        <html>
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <title>Kitchen Display System</title>
+                
+                <!-- Load jQuery -->
+                <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+                
+                <style>
+                    /* Reset and base styles */
+                    * {
+                        margin: 0;
+                        padding: 0;
+                        box-sizing: border-box;
+                    }
+                    
+                    body {
+                        background: #f0f2f5;
+                        margin: 0;
+                        padding: 0;
+                        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+                        overflow: hidden;
+                    }
+                    
+                    /* Main container */
+                    .kds_app_container {
+                        display: flex;
+                        height: 100vh;
+                        background: #f0f2f5;
+                    }
+                    
+                    /* Left sidebar */
+                    .kds-sidebar {
+                        width: 300px;
+                        background: white;
+                        border-right: 1px solid #e5e7eb;
+                        overflow-y: auto;
+                        padding: 20px;
+                        transition: width 0.3s ease, padding 0.3s ease;
+                        position: relative;
+                    }
+                    
+                    .kds-sidebar.collapsed {
+                        width: 50px;
+                        padding: 20px 5px;
+                    }
+                    
+                    .kds-sidebar.collapsed .kds-sidebar-content {
+                        display: none;
+                    }
+                    
+                    .kds-sidebar-toggle {
+                        position: absolute;
+                        top: 50%;
+                        right: -15px;
+                        transform: translateY(-50%);
+                        width: 30px;
+                        height: 60px;
+                        background: #667eea;
+                        border: none;
+                        border-radius: 0 8px 8px 0;
+                        color: white;
+                        font-size: 18px;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+                        transition: all 0.3s ease;
+                        z-index: 10;
+                    }
+                    
+                    .kds-sidebar-toggle:hover {
+                        background: #5568d3;
+                        width: 32px;
+                    }
+                    
+                    .kds-sidebar-toggle-icon {
+                        transition: transform 0.3s ease;
+                    }
+                    
+                    .kds-sidebar.collapsed .kds-sidebar-toggle-icon {
+                        transform: rotate(180deg);
+                    }
+                    
+                    .kds-sidebar-header {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        padding: 15px;
+                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        color: white;
+                        border-radius: 8px;
+                        margin-bottom: 20px;
+                        cursor: pointer;
+                        user-select: none;
+                        transition: all 0.3s ease;
+                    }
+                    
+                    .kds-sidebar-header:hover {
+                        background: linear-gradient(135deg, #5568d3 0%, #6a3f92 100%);
+                    }
+                    
+                    .kds-sidebar-header h3 {
+                        margin: 0;
+                        font-size: 18px;
+                        font-weight: 600;
+                        flex: 1;
+                    }
+                    
+                    .kds-toggle-arrow {
+                        font-size: 20px;
+                        transition: transform 0.3s ease;
+                    }
+                    
+                    .kds-toggle-arrow.expanded {
+                        transform: rotate(180deg);
+                    }
+                    
+                    .kds-product-list {
+                        max-height: 1000px;
+                        overflow: hidden;
+                        transition: max-height 0.3s ease, opacity 0.3s ease;
+                        opacity: 1;
+                    }
+                    
+                    .kds-product-list.collapsed {
+                        max-height: 0;
+                        opacity: 0;
+                    }
+                    
+                    .kds-summary-section {
+                        margin-bottom: 15px;
+                        padding: 15px;
+                        background: #f9fafb;
+                        border-radius: 8px;
+                        border: 2px solid #e5e7eb;
+                    }
+                    
+                    .kds-summary-title {
+                        font-weight: 600;
+                        font-size: 14px;
+                        color: #6b7280;
+                        margin-bottom: 10px;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                    }
+                    
+                    .kds-summary-item {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        padding: 8px 0;
+                        border-bottom: 1px solid #e5e7eb;
+                    }
+                    
+                    .kds-summary-item:last-child {
+                        border-bottom: none;
+                    }
+                    
+                    .kds-summary-label {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        font-size: 14px;
+                        color: #4b5563;
+                    }
+                    
+                    .kds-summary-count {
+                        font-weight: 700;
+                        font-size: 16px;
+                        padding: 4px 10px;
+                        border-radius: 6px;
+                        min-width: 40px;
+                        text-align: center;
+                    }
+                    
+                    .kds-summary-count.ordered {
+                        background: #dbeafe;
+                        color: #1e40af;
+                    }
+                    
+                    .kds-summary-count.cooking {
+                        background: #fed7aa;
+                        color: #c2410c;
+                    }
+                    
+                    .kds-summary-count.completed {
+                        background: #d1fae5;
+                        color: #065f46;
+                    }
+                    
+                    .kds-product-item {
+                        background: white;
+                        border: 2px solid #e5e7eb;
+                        border-radius: 8px;
+                        padding: 15px;
+                        margin-bottom: 15px;
+                        transition: all 0.2s;
+                    }
+                    
+                    .kds-product-item:hover {
+                        border-color: #667eea;
+                        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+                    }
+                    
+                    .kds-product-name {
+                        font-weight: 600;
+                        font-size: 16px;
+                        color: #1f2937;
+                        margin-bottom: 8px;
+                    }
+                    
+                    .kds-product-badge {
+                        display: inline-block;
+                        padding: 4px 12px;
+                        background: #3b82f6;
+                        color: white;
+                        border-radius: 12px;
+                        font-size: 12px;
+                        font-weight: 600;
+                    }
+                    
+                    .kds-product-count {
+                        display: flex;
+                        align-items: center;
+                        gap: 5px;
+                        color: #6b7280;
+                        font-size: 14px;
+                        margin-top: 5px;
+                    }
+                    
+                    /* Main content area */
+                    .kds-main-content {
+                        flex: 1;
+                        overflow-y: auto;
+                        padding: 20px;
+                    }
+                    
+                    .kds-header {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        margin-bottom: 20px;
+                    }
+                    
+                    .kds-title {
+                        display: flex;
+                        align-items: center;
+                        gap: 15px;
+                    }
+                    
+                    .kds-title h1 {
+                        margin: 0;
+                        font-size: 28px;
+                        font-weight: 700;
+                        color: #1f2937;
+                    }
+                    
+                    .kds-close-btn {
+                        padding: 10px 20px;
+                        background: #6b7280;
+                        color: white;
+                        border: none;
+                        border-radius: 8px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: background 0.2s;
+                    }
+                    
+                    .kds-close-btn:hover {
+                        background: #4b5563;
+                    }
+                    
+                    .kds-refresh-btn {
+                        padding: 10px 20px;
+                        background: #3b82f6;
+                        color: white;
+                        border: none;
+                        border-radius: 8px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: background 0.2s;
+                    }
+                    
+                    .kds-refresh-btn:hover {
+                        background: #2563eb;
+                    }
+                    
+                    /* Column headers */
+                    .kds-columns {
+                        display: grid;
+                        grid-template-columns: repeat(3, 1fr);
+                        gap: 20px;
+                        margin-bottom: 20px;
+                    }
+                    
+                    .kds-column-header {
+                        padding: 20px;
+                        border-radius: 12px;
+                        color: white;
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        font-weight: 600;
+                        font-size: 24px;
+                    }
+                    
+                    .kds-column-header.ordered {
+                        background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+                    }
+                    
+                    .kds-column-header.cooking {
+                        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                    }
+                    
+                    .kds-column-header.completed {
+                        background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
+                    }
+                    
+                    .kds-column-header-left {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                    }
+                    
+                    
+                    .kds-column-new-badge {
+                        padding: 4px 12px;
+                        background: rgba(255, 255, 255, 0.3);
+                        border-radius: 6px;
+                        font-size: 12px;
+                        text-transform: uppercase;
+                        font-weight: 700;
+                    }
+                    
+                    /* Order cards grid */
+                    .kds-orders-grid {
+                        display: grid;
+                        grid-template-columns: repeat(3, 1fr);
+                        gap: 20px;
+                    }
+                    
+                    /* Order card */
+                    .kds-order-card {
+                        background: white;
+                        border-radius: 12px;
+                        padding: 20px;
+                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                        transition: all 0.3s;
+                        border-left: 4px solid #e5e7eb;
+                    }
+                    
+                    .kds-order-card.ordered {
+                        border-left-color: #2196f3;
+                    }
+                    
+                    .kds-order-card.cooking {
+                        border-left-color: #ff9800;
+                    }
+                    
+                    .kds-order-card.completed {
+                        border-left-color: #4caf50;
+                    }
+                    
+                    .kds-order-card:hover {
+                        transform: translateY(-4px);
+                        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+                    }
+                    
+                    .kds-order-header {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: flex-start;
+                        margin-bottom: 15px;
+                        padding-bottom: 15px;
+                        border-bottom: 2px solid #f3f4f6;
+                        position: relative;
+                        min-height: 50px;
+                    }
+                    
+                    .kds-order-number {
+                        font-size: 18px;
+                        font-weight: 700;
+                        color: #1f2937;
+                    }
+                    
+                    .kds-order-guests {
+                        display: flex;
+                        align-items: center;
+                        gap: 5px;
+                        color: #6b7280;
+                        font-size: 14px;
+                    }
+                    
+                    .kds-order-status {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        padding: 6px 12px;
+                        background: #dcfce7;
+                        color: #16a34a;
+                        border-radius: 6px;
+                        font-size: 12px;
+                        font-weight: 600;
+                        margin-bottom: 10px;
+                    }
+                    
+                    .kds-order-timer {
+                        position: absolute;
+                        top: 0;
+                        right: 0;
+                        padding: 6px 12px;
+                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        border-radius: 6px;
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: white;
+                        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+                        font-family: 'Courier New', monospace;
+                        white-space: nowrap;
+                    }
+                    
+                    .kds-order-timer.warning {
+                        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+                        box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+                    }
+                    
+                    .kds-order-timer.danger {
+                        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+                        box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+                        animation: kds-timer-pulse 1s ease-in-out infinite;
+                    }
+                    
+                    @keyframes kds-timer-pulse {
+                        0%, 100% {
+                            transform: scale(1);
+                        }
+                        50% {
+                            transform: scale(1.02);
+                        }
+                    }
+                    
+                    .kds-order-items-header {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        font-weight: 600;
+                        color: #6b7280;
+                        font-size: 14px;
+                        margin-bottom: 10px;
+                    }
+                    
+                    .kds-progress-bar {
+                        height: 6px;
+                        background: #f3f4f6;
+                        border-radius: 3px;
+                        overflow: hidden;
+                        margin-bottom: 15px;
+                    }
+                    
+                    .kds-progress-fill {
+                        height: 100%;
+                        background: #3b82f6;
+                        transition: width 0.3s;
+                    }
+                    
+                    .kds-item-list {
+                        margin-bottom: 15px;
+                    }
+                    
+                    .kds-item {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        padding: 10px;
+                        color: #4b5563;
+                        cursor: pointer;
+                        border-radius: 6px;
+                        transition: all 0.2s;
+                        background: #f9fafb;
+                        margin-bottom: 5px;
+                    }
+                    
+                    .kds-item:hover {
+                        background: #f3f4f6;
+                    }
+                    
+                    .kds-item.processing {
+                        opacity: 0.5;
+                        pointer-events: none;
+                    }
+                    
+                    .kds-item.selected {
+                        background: #dcfce7;
+                        border-left: 3px solid #10b981;
+                        color: #166534;
+                    }
+                    
+                    .kds-item.selected .kds-item-qty {
+                        color: #059669;
+                    }
+                    
+                    .kds-item-qty {
+                        font-weight: 600;
+                        color: #3b82f6;
+                    }
+                    
+                    .kds-item-checkbox {
+                        width: 20px;
+                        height: 20px;
+                        border: 2px solid #d1d5db;
+                        border-radius: 4px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-weight: bold;
+                    }
+                    
+                    .kds-item.selected .kds-item-checkbox {
+                        background: #10b981;
+                        border-color: #10b981;
+                    }
+                    
+                    /* Completed section - items are faded and not clickable */
+                    .kds-order-card.completed .kds-item {
+                        opacity: 0.6;
+                        cursor: default;
+                        pointer-events: none;
+                    }
+                    
+                    .kds-order-card.completed .kds-item.selected {
+                        opacity: 0.7;
+                    }
+                    
+                    .kds-order-footer {
+                        display: flex;
+                        align-items: center;
+                        gap: 5px;
+                        padding-top: 15px;
+                        border-top: 1px solid #f3f4f6;
+                        color: #6b7280;
+                        font-size: 13px;
+                    }
+                    
+                    .kds-order-actions {
+                        display: flex;
+                        gap: 10px;
+                        margin-top: 15px;
+                    }
+                    
+                    .kds-btn {
+                        flex: 1;
+                        padding: 10px;
+                        border: none;
+                        border-radius: 8px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: all 0.2s;
+                        font-size: 14px;
+                    }
+                    
+                    .kds-btn-primary {
+                        background: #3b82f6;
+                        color: white;
+                    }
+                    
+                    .kds-btn-primary:hover {
+                        background: #2563eb;
+                    }
+                    
+                    .kds-btn-success {
+                        background: #10b981;
+                        color: white;
+                    }
+                    
+                    .kds-btn-success:hover {
+                        background: #059669;
+                    }
+                    
+                    .kds-btn-warning {
+                        background: #f59e0b;
+                        color: white;
+                    }
+                    
+                    .kds-btn-warning:hover {
+                        background: #d97706;
+                    }
+                    
+                    .kds-btn-danger {
+                        background: #ef4444;
+                        color: white;
+                    }
+                    
+                    .kds-btn-danger:hover {
+                        background: #dc2626;
+                    }
+                    
+                    .kds-btn-secondary {
+                        background: #6b7280;
+                        color: white;
+                    }
+                    
+                    .kds-btn-secondary:hover {
+                        background: #4b5563;
+                    }
+                    
+                    .kds-btn:disabled {
+                        opacity: 0.6;
+                        cursor: not-allowed;
+                    }
+                    
+                    .kds-btn.loading {
+                        position: relative;
+                        color: transparent;
+                    }
+                    
+                    .kds-btn.loading:after {
+                        content: '';
+                        position: absolute;
+                        width: 16px;
+                        height: 16px;
+                        top: 50%;
+                        left: 50%;
+                        margin-left: -8px;
+                        margin-top: -8px;
+                        border: 2px solid #ffffff;
+                        border-radius: 50%;
+                        border-top-color: transparent;
+                        animation: kds-spin 1s linear infinite;
+                    }
+                    
+                    @keyframes kds-spin {
+                        to { transform: rotate(360deg); }
+                    }
+                    
+                    .kds-order-card.state-changing {
+                        transform: scale(1.02);
+                        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+                        transition: all 0.3s ease;
+                    }
+                    
+                    .kds-order-card.all-items-selected {
+                        border-left-color: #10b981;
+                        background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+                        animation: kds-card-glow 0.5s ease-in-out;
+                    }
+                    
+                    @keyframes kds-card-glow {
+                        0%, 100% {
+                            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                        }
+                        50% {
+                            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+                        }
+                    }
+                    
+                    .kds-item.completed-animation {
+                        animation: kds-item-complete 0.4s ease-out;
+                    }
+                    
+                    @keyframes kds-item-complete {
+                        0% {
+                            transform: scale(1);
+                        }
+                        50% {
+                            transform: scale(1.05);
+                            background: #a7f3d0;
+                        }
+                        100% {
+                            transform: scale(1);
+                        }
+                    }
+                    
+                    .kds-notification {
+                        position: absolute;
+                        top: -10px;
+                        right: -10px;
+                        background: #10b981;
+                        color: white;
+                        padding: 8px 12px;
+                        border-radius: 6px;
+                        font-size: 12px;
+                        font-weight: 600;
+                        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+                        z-index: 10;
+                        animation: kds-notification-slide 0.3s ease-out;
+                    }
+                    
+                    @keyframes kds-notification-slide {
+                        from {
+                            transform: translateY(-10px);
+                            opacity: 0;
+                        }
+                        to {
+                            transform: translateY(0);
+                            opacity: 1;
+                        }
+                    }
+                    
+                    /* Empty state */
+                    .kds-empty-state {
+                        text-align: center;
+                        padding: 60px 20px;
+                        color: #9ca3af;
+                        font-style: italic;
+                    }
+                </style>
+            </head>
+            
+            <body>
+                <div class="kds_app_container">
+                    <!-- Left Sidebar -->
+                    <div class="kds-sidebar">
+                        <!-- Toggle button for entire sidebar -->
+                        <button class="kds-sidebar-toggle" id="sidebar-toggle-btn">
+                            <span class="kds-sidebar-toggle-icon">◀</span>
+                        </button>
+                        
+                        <!-- Sidebar content -->
+                        <div class="kds-sidebar-content">
+                            <div class="kds-sidebar-header" id="kds-toggle-header">
+                            <span style="font-size: 24px;">📋</span>
+                            <h3>ALL Orders</h3>
+                                <span class="kds-toggle-arrow expanded">▼</span>
+                        </div>
+                        
+                        <div class="kds-product-list"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Main Content -->
+                    <div class="kds-main-content">
+                        <!-- Header -->
+                        <div class="kds-header">
+                            <div class="kds-title">
+                                <span style="font-size: 48px;">🍽️</span>
+                                <h1>Kitchen Display System</h1>
+                            </div>
+                            <button class="kds-close-btn" onclick="window.close()">← Close</button>
+                        </div>
+                        
+                        <!-- Column Headers -->
+                        <div class="kds-columns">
+                            <div class="kds-column-header ordered">
+                                <div class="kds-column-header-left">
+                                    <span class="kds-column-new-badge">NEW</span>
+                                    <span>Ordered</span>
+                                </div>
+                            </div>
+                            
+                            <div class="kds-column-header cooking">
+                                <div class="kds-column-header-left">
+                                    <span style="font-size: 28px;">🍳</span>
+                                    <span>Cooking</span>
+                                </div>
+                            </div>
+                            
+                            <div class="kds-column-header completed">
+                                <div class="kds-column-header-left">
+                                    <span style="font-size: 28px;">✓</span>
+                                    <span>Completed</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Orders Grid -->
+                        <div class="kds-orders-grid">
+                            <!-- Ordered column -->
+                            <div class="kds-ordered-list"></div>
+                            
+                            <!-- Cooking column -->
+                            <div class="kds-cooking-list"></div>
+                            
+                            <!-- Completed column -->
+                            <div class="kds-completed-list"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- KDS JavaScript -->
+                <script type="text/javascript">
+                    $(document).ready(function() {
+                        var orderedOrders = [];
+                        var cookingOrders = [];
+                        var completedOrders = [];
+                        var products = {};
+                        var pendingStateChanges = {}; // Track pending state changes to prevent duplicates
+                        var globalSelections = {}; // Global storage for selections across refreshes
+                        var pendingItemToggles = {}; // Track pending item toggles to prevent double-clicks
+                        
+                        function loadOrders() {
+                            // Don't refresh if there are pending state changes
+                            if (Object.keys(pendingStateChanges).length > 0) {
+                                console.log('Skipping refresh - state changes pending');
+                                return;
+                            }
+                            
+                            $.ajax({
+                                url: '/kds/get_orders',
+                                type: 'POST',
+                                contentType: 'application/json',
+                                data: JSON.stringify({
+                                    jsonrpc: "2.0",
+                                    method: "call",
+                                    params: {}
+                                }),
+                                success: function(response) {
+                                    if (response.result &amp;&amp; response.result.success) {
+                                        var orders = response.result.orders;
+                                        orderedOrders = orders.filter(function(o) { return o.state === 'ordered'; });
+                                        cookingOrders = orders.filter(function(o) { return o.state === 'cooking'; });
+                                        completedOrders = orders.filter(function(o) { return o.state === 'completed'; });
+                                        
+                                        calculateProducts(orders);
+                                        renderAll();
+                                        
+                                        // Initialize timers for any new orders
+                                        initializeTimers();
+                                    }
+                                }
+                            });
+                        }
+                        
+                        function calculateProducts(orders) {
+                            products = {};
+                            
+                            // Aggregate all food items from all orders with status breakdown
+                            orders.forEach(function(order) {
+                                var orderLines = order.order_lines || [];
+                                var orderState = order.state;
+                                
+                                if (orderLines.length > 0) {
+                                    // Process each order line (food item)
+                                    orderLines.forEach(function(line) {
+                                        var productName = line.product_name || 'Unknown Item';
+                                        var qty = Math.round(line.qty || 1);
+                                        
+                                if (!products[productName]) {
+                                            products[productName] = {
+                                                name: productName,
+                                                totalQty: 0,
+                                                orders: 0,
+                                                ordered: 0,
+                                                cooking: 0,
+                                                completed: 0
+                                            };
+                                        }
+                                        
+                                        products[productName].totalQty += qty;
+                                        products[productName].orders++;
+                                        
+                                        // Track quantity by status
+                                        if (orderState === 'ordered') {
+                                            products[productName].ordered += qty;
+                                        } else if (orderState === 'cooking') {
+                                            products[productName].cooking += qty;
+                                        } else if (orderState === 'completed') {
+                                            products[productName].completed += qty;
+                                        }
+                                    });
+                                } else {
+                                    // Fallback for orders without line items
+                                    var productName = order.name || 'Order Item';
+                                    if (!products[productName]) {
+                                        products[productName] = {
+                                            name: productName,
+                                            totalQty: 0,
+                                            orders: 0,
+                                            ordered: 0,
+                                            cooking: 0,
+                                            completed: 0
+                                        };
+                                    }
+                                    products[productName].totalQty += 1;
+                                    products[productName].orders++;
+                                    
+                                    if (orderState === 'ordered') {
+                                        products[productName].ordered += 1;
+                                    } else if (orderState === 'cooking') {
+                                        products[productName].cooking += 1;
+                                    } else if (orderState === 'completed') {
+                                        products[productName].completed += 1;
+                                    }
+                                }
+                            });
+                        }
+                        
+                        function renderAll() {
+                            renderProducts();
+                            renderOrders();
+                        }
+                        
+                        function renderProducts() {
+                            var $list = $('.kds-product-list');
+                            $list.empty();
+                            
+                            // Sort products by total quantity (descending)
+                            var sortedProducts = Object.keys(products).map(function(key) {
+                                return products[key];
+                            }).sort(function(a, b) {
+                                return b.totalQty - a.totalQty;
+                            });
+                            
+                            if (sortedProducts.length === 0) {
+                                $list.append($('&lt;div style="padding: 20px; text-align: center; color: #9ca3af;"&gt;No items to display&lt;/div&gt;'));
+                                return;
+                            }
+                            
+                            sortedProducts.forEach(function(product) {
+                                var $item = $('&lt;div class="kds-product-item"&gt;');
+                                
+                                // Header with product name and total count badge
+                                var $header = $('&lt;div&gt;').css({
+                                    'display': 'flex',
+                                    'justify-content': 'space-between',
+                                    'align-items': 'center',
+                                    'margin-bottom': '12px'
+                                });
+                                
+                                $header.append($('&lt;div class="kds-product-name"&gt;').text(product.name));
+                                
+                                // Total count badge (blue circle like in image)
+                                var $totalBadge = $('&lt;div&gt;').css({
+                                    'background': '#667eea',
+                                    'color': 'white',
+                                    'border-radius': '50%',
+                                    'width': '32px',
+                                    'height': '32px',
+                                    'display': 'flex',
+                                    'align-items': 'center',
+                                    'justify-content': 'center',
+                                    'font-weight': '700',
+                                    'font-size': '16px'
+                                }).text(product.totalQty);
+                                
+                                $header.append($totalBadge);
+                                $item.append($header);
+                                
+                                // Status badges container
+                                var $statusBadges = $('&lt;div&gt;').css({
+                                    'display': 'flex',
+                                    'gap': '8px',
+                                    'margin-bottom': '10px'
+                                });
+                                
+                                // Ordered badge (blue)
+                                if (product.ordered > 0) {
+                                    var $orderedBadge = $('&lt;div&gt;').css({
+                                        'background': '#3b82f6',
+                                        'color': 'white',
+                                        'padding': '4px 12px',
+                                        'border-radius': '6px',
+                                        'font-size': '13px',
+                                        'font-weight': '600',
+                                        'display': 'flex',
+                                        'align-items': 'center',
+                                        'gap': '5px'
+                                    }).html('🔵 ' + product.ordered);
+                                    $statusBadges.append($orderedBadge);
+                                }
+                                
+                                // Cooking badge (orange)
+                                if (product.cooking > 0) {
+                                    var $cookingBadge = $('&lt;div&gt;').css({
+                                        'background': '#f59e0b',
+                                        'color': 'white',
+                                        'padding': '4px 12px',
+                                        'border-radius': '6px',
+                                        'font-size': '13px',
+                                        'font-weight': '600',
+                                        'display': 'flex',
+                                        'align-items': 'center',
+                                        'gap': '5px'
+                                    }).html('🟠 ' + product.cooking);
+                                    $statusBadges.append($cookingBadge);
+                                }
+                                
+                                // Completed badge (green)
+                                if (product.completed > 0) {
+                                    var $completedBadge = $('&lt;div&gt;').css({
+                                        'background': '#10b981',
+                                        'color': 'white',
+                                        'padding': '4px 12px',
+                                        'border-radius': '6px',
+                                        'font-size': '13px',
+                                        'font-weight': '600',
+                                        'display': 'flex',
+                                        'align-items': 'center',
+                                        'gap': '5px'
+                                    }).html('🟢 ' + product.completed);
+                                    $statusBadges.append($completedBadge);
+                                }
+                                
+                                $item.append($statusBadges);
+                                
+                                // Orders info at bottom
+                                var $orderInfo = $('&lt;div class="kds-product-count"&gt;')
+                                        .append($('&lt;span&gt;📄&lt;/span&gt;'))
+                                    .append($('&lt;span&gt;').text(product.orders + ' order' + (product.orders !== 1 ? 's' : '')));
+                                $item.append($orderInfo);
+                                
+                                $list.append($item);
+                            });
+                        }
+                        
+                        function renderOrders() {
+                            $('.kds-ordered-list').empty();
+                            $('.kds-cooking-list').empty();
+                            $('.kds-completed-list').empty();
+                            
+                            if (orderedOrders.length === 0) {
+                                $('.kds-ordered-list').html('&lt;div class="kds-empty-state"&gt;No orders in this section&lt;/div&gt;');
+                            } else {
+                                orderedOrders.forEach(function(order) {
+                                    $('.kds-ordered-list').append(createOrderCard(order, 'ordered'));
+                                });
+                            }
+                            
+                            if (cookingOrders.length === 0) {
+                                $('.kds-cooking-list').html('&lt;div class="kds-empty-state"&gt;No orders in this section&lt;/div&gt;');
+                            } else {
+                                cookingOrders.forEach(function(order) {
+                                    $('.kds-cooking-list').append(createOrderCard(order, 'cooking'));
+                                });
+                            }
+                            
+                            if (completedOrders.length === 0) {
+                                $('.kds-completed-list').html('&lt;div class="kds-empty-state"&gt;No orders in this section&lt;/div&gt;');
+                            } else {
+                                completedOrders.forEach(function(order) {
+                                    $('.kds-completed-list').append(createOrderCard(order, 'completed'));
+                                });
+                            }
+                        }
+                        
+                        function createOrderCard(order, state) {
+                            var $card = $('&lt;div class="kds-order-card ' + state + '"&gt;');
+                            $card.data('order-id', order.id);
+                            
+                            // Get selected items from backend
+                            var selectedItems = order.selected_items || [];
+                            $card.data('selected-items', selectedItems);
+                            $card.css('position', 'relative');
+                            
+                            // Header with table name
+                            var displayTitle = '';
+                            if (order.table_name) {
+                                displayTitle = 'TABLE ' + order.table_name;
+                            } else {
+                                displayTitle = 'Order #' + order.id;
+                            }
+                            
+                            var $headerLeft = $('&lt;div style="display: flex; flex-direction: column; gap: 5px; flex: 1;"&gt;')
+                                .append($('&lt;div class="kds-order-number"&gt;').text(displayTitle))
+                                .append($('&lt;div class="kds-order-guests"&gt;').html('&lt;span&gt;👥&lt;/span&gt;&lt;span&gt;' + (order.guest_count || 1) + '&lt;/span&gt;'));
+                            
+                            var $header = $('&lt;div class="kds-order-header"&gt;')
+                                .append($headerLeft);
+                            
+                            // Add timer in top right corner (only for ordered and cooking states)
+                            if (state !== 'completed' &amp;&amp; state !== 'served') {
+                                // Calculate initial time if timer already exists
+                                var initialTime = '00:00';
+                                if (orderTimers[order.id]) {
+                                    var startTime = orderTimers[order.id];
+                                    var now = new Date().getTime();
+                                    var diffMs = now - startTime;
+                                    var totalSeconds = Math.floor(diffMs / 1000);
+                                    var minutes = Math.floor(totalSeconds / 60);
+                                    var seconds = totalSeconds % 60;
+                                    initialTime = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+                                }
+                                
+                                var $timer = $('&lt;div class="kds-order-timer"&gt;')
+                                    .attr('data-order-id', order.id)
+                                    .html('&lt;span style="margin-right: 4px;"&gt;⏱️&lt;/span&gt;&lt;span class="timer-text"&gt;' + initialTime + '&lt;/span&gt;');
+                                
+                                // Apply color classes based on time
+                                var minutes = Math.floor((new Date().getTime() - (orderTimers[order.id] || new Date().getTime())) / 60000);
+                                if (minutes &gt;= 15) {
+                                    $timer.addClass('danger');
+                                } else if (minutes &gt;= 10) {
+                                    $timer.addClass('warning');
+                                }
+                                
+                                $header.append($timer);
+                            }
+                            
+                            $card.append($header);
+                            
+                            if (state === 'ordered') {
+                                $card.append($('&lt;div class="kds-order-status"&gt;')
+                                    .html('&lt;span&gt;✓&lt;/span&gt;&lt;span&gt;Order placed, ready to start cooking&lt;/span&gt;'));
+                            }
+                            
+                            // Get order lines
+                            var orderLines = order.order_lines || [];
+                            var itemCount = orderLines.length;
+                            
+                            $card.append($('&lt;div class="kds-order-items-header"&gt;').html('&lt;span&gt;🍴&lt;/span&gt;&lt;span&gt;Food Items (' + itemCount + ')&lt;/span&gt;'));
+                            
+                            // Calculate progress based on selected items from backend
+                            var selectedCount = selectedItems.length;
+                            var progress = itemCount &gt; 0 ? Math.round((selectedCount / itemCount) * 100) : 0;
+                            $card.append($('&lt;div&gt;').html(
+                                '&lt;div class="kds-progress-bar"&gt;&lt;div class="kds-progress-fill" style="width: ' + progress + '%"&gt;&lt;/div&gt;&lt;/div&gt;' +
+                                '&lt;div style="text-align:right; font-size:12px; color:#6b7280; margin-top:5px;"&gt;Progress: ' + progress + '%&lt;/div&gt;'
+                            ));
+                            
+                            // Render order items
+                            var $itemList = $('&lt;div class="kds-item-list"&gt;');
+                            
+                            if (orderLines.length &gt; 0) {
+                                orderLines.forEach(function(line, index) {
+                                    var lineIdStr = String(line.id);
+                                    var isSelected = selectedItems.indexOf(lineIdStr) !== -1;
+                                    
+                                    var $item = $('&lt;div class="kds-item' + (isSelected ? ' selected' : '') + '" data-line-id="' + line.id + '"&gt;')
+                                        .append($('&lt;div class="kds-item-checkbox"&gt;').html('✓'))
+                                        .append($('&lt;span class="kds-item-qty"&gt;').text(Math.round(line.qty) + 'x'))
+                                        .append($('&lt;span&gt;').text(line.product_name))
+                                        .append($('&lt;span&gt;🍽️&lt;/span&gt;'));
+                                    $itemList.append($item);
+                                });
+                            } else {
+                                // Fallback if no order lines - create a dummy item with proper ID
+                                var dummyLineId = 'dummy_' + order.id + '_0';
+                                var isSelected = selectedItems.indexOf(dummyLineId) !== -1;
+                                
+                                $itemList.append($('&lt;div class="kds-item' + (isSelected ? ' selected' : '') + '" data-line-id="' + dummyLineId + '"&gt;')
+                                    .append($('&lt;div class="kds-item-checkbox"&gt;').html('✓'))
+                                    .append($('&lt;span class="kds-item-qty"&gt;').text('1x'))
+                                    .append($('&lt;span&gt;').text('Order Item'))
+                                    .append($('&lt;span&gt;🍽️&lt;/span&gt;')));
+                            }
+                            
+                            $card.append($itemList);
+                            
+                            $card.append($('&lt;div class="kds-order-footer"&gt;').html('&lt;span&gt;👤&lt;/span&gt;&lt;span&gt;Server: ' + (order.partner_name || 'Administrator') + '&lt;/span&gt;'));
+                            
+                            var $actions = $('&lt;div class="kds-order-actions"&gt;');
+                            
+                            if (state === 'ordered') {
+                                $actions.append(
+                                    $('&lt;button class="kds-btn kds-btn-warning kds-start-cooking"&gt;').text('🍳 Start Cooking')
+                                        .attr('data-id', order.id)
+                                );
+                                $actions.append(
+                                    $('&lt;button class="kds-btn kds-btn-primary"&gt;').text('Dine In')
+                                        .attr('data-id', order.id)
+                                );
+                            } else if (state === 'cooking') {
+                                $actions.append(
+                                    $('&lt;button class="kds-btn kds-btn-secondary kds-reset-btn"&gt;').text('↩ Reset')
+                                        .attr('data-id', order.id)
+                                        .attr('data-action', 'ordered')
+                                        .attr('title', 'Move back to Ordered')
+                                );
+                                $actions.append(
+                                    $('&lt;button class="kds-btn kds-btn-success kds-mark-done"&gt;').text('✓ Mark Done')
+                                        .attr('data-id', order.id)
+                                        .attr('data-action', 'completed')
+                                );
+                            } else if (state === 'completed') {
+                                $actions.append(
+                                    $('&lt;button class="kds-btn kds-btn-secondary kds-reset-btn"&gt;').text('↩ Reset')
+                                        .attr('data-id', order.id)
+                                        .attr('data-action', 'cooking')
+                                        .attr('title', 'Move back to Cooking')
+                                );
+                                $actions.append(
+                                    $('&lt;button class="kds-btn kds-btn-success kds-mark-served"&gt;').text('✓ Served')
+                                        .attr('data-id', order.id)
+                                        .attr('data-action', 'served')
+                                );
+                            }
+                            
+                            $card.append($actions);
+                            return $card;
+                        }
+                        
+                        
+                        function changeOrderState(orderId, newState) {
+                            console.log('changeOrderState called for order', orderId, 'to state:', newState);
+                            
+                            // Mark as pending if not already
+                            if (!pendingStateChanges[orderId]) {
+                                pendingStateChanges[orderId] = true;
+                                console.log('Marked order', orderId, 'as pending');
+                            }
+                            
+                            // Disable buttons temporarily to prevent double-clicks
+                            var $buttons = $('.kds-order-actions button[data-id="' + orderId + '"]');
+                            $buttons.prop('disabled', true).addClass('loading');
+                            
+                            $.ajax({
+                                url: '/kds/change_state',
+                                type: 'POST',
+                                contentType: 'application/json',
+                                data: JSON.stringify({
+                                    jsonrpc: "2.0",
+                                    method: "call",
+                                    params: {
+                                        order_id: orderId,
+                                        new_state: newState
+                                    }
+                                }),
+                                success: function(response) {
+                                    console.log('State change successful:', response);
+                                    
+                                    // Show success feedback
+                                    var $card = $('.kds-order-card[data-order-id="' + orderId + '"]');
+                                    if ($card.length > 0) {
+                                        $card.addClass('state-changing');
+                                        setTimeout(function() {
+                                            $card.removeClass('state-changing');
+                                        }, 1000);
+                                    }
+                                    
+                                    // Re-enable buttons
+                                    $buttons.prop('disabled', false).removeClass('loading');
+                                    
+                                    // Clear pending flag
+                                    delete pendingStateChanges[orderId];
+                                    
+                                    // Reload orders after a short delay to show the transition
+                                    setTimeout(function() {
+                                    loadOrders();
+                                    }, 500);
+                                },
+                                error: function(xhr, status, error) {
+                                    console.error('State change failed:', error);
+                                    console.error('Response:', xhr.responseText);
+                                    
+                                    // Re-enable buttons on error
+                                    $buttons.prop('disabled', false).removeClass('loading');
+                                    
+                                    // Clear pending flag
+                                    delete pendingStateChanges[orderId];
+                                    
+                                    // Show error feedback
+                                    alert('Failed to change order state. Please try again.');
+                                }
+                            });
+                        }
+                        
+                        // Handle item click to toggle selection (backend-driven)
+                        $(document).on('click', '.kds-item', function(e) {
+                            e.stopPropagation();
+                            var $item = $(this);
+                            var $card = $item.closest('.kds-order-card');
+                            
+                            // Don't allow clicking items in completed section
+                            if ($card.hasClass('completed')) {
+                                console.log('Items in completed section are not clickable');
+                                return;
+                            }
+                            
+                            var lineId = $item.data('line-id');
+                            var orderId = $card.data('order-id');
+                            var toggleKey = orderId + '_' + lineId;
+                            
+                            // Prevent double-clicks - check if this item is already being toggled
+                            if (pendingItemToggles[toggleKey]) {
+                                console.log('Item toggle already in progress, ignoring click');
+                                return;
+                            }
+                            
+                            // Mark as pending
+                            pendingItemToggles[toggleKey] = true;
+                            
+                            // Toggle visual state immediately for responsiveness
+                            var isSelected = !$item.hasClass('selected');
+                            $item.toggleClass('selected');
+                            
+                            // Add processing class to show it's being processed
+                            $item.addClass('processing');
+                            
+                            console.log('Item clicked:', lineId, 'Selected:', isSelected, 'Order:', orderId);
+                            
+                            // Save to backend
+                            $.ajax({
+                                url: '/kds/toggle_item',
+                                type: 'POST',
+                                contentType: 'application/json',
+                                data: JSON.stringify({
+                                    jsonrpc: "2.0",
+                                    method: "call",
+                                    params: {
+                                        order_id: orderId,
+                                        item_id: lineId,
+                                        selected: isSelected
+                                    }
+                                }),
+                                success: function(response) {
+                                    console.log('Toggle item response:', response);
+                                    
+                                    // Remove processing class and clear pending flag
+                                    $item.removeClass('processing');
+                                    delete pendingItemToggles[toggleKey];
+                                    
+                                    if (response.result &amp;&amp; response.result.success) {
+                                        var result = response.result;
+                                        
+                                        // Update progress bar
+                                        var progress = result.total_items > 0 ? 
+                                            Math.round((result.selected_count / result.total_items) * 100) : 0;
+                            $card.find('.kds-progress-fill').css('width', progress + '%');
+                            $card.find('.kds-progress-bar').next().text('Progress: ' + progress + '%');
+                            
+                                        // If all items selected, show visual feedback then auto-advance
+                                        if (result.auto_advanced &amp;&amp; result.new_state) {
+                                            console.log('All items selected! Will auto-advance to:', result.new_state);
+                                            
+                                            // Add visual feedback
+                                            $card.addClass('all-items-selected');
+                                            
+                                            // Show completion animation
+                                            $card.find('.kds-item').each(function() {
+                                                $(this).addClass('completed-animation');
+                                            });
+                                            
+                                            // Clear all pending toggles for this order
+                                            Object.keys(pendingItemToggles).forEach(function(key) {
+                                                if (key.startsWith(orderId + '_')) {
+                                                    delete pendingItemToggles[key];
+                                                }
+                                            });
+                                            
+                                            // Wait for visual feedback, then move order
+                                setTimeout(function() {
+                                                console.log('Moving order', orderId, 'to', result.new_state);
+                                                changeOrderState(orderId, result.new_state);
+                                            }, 800);
+                                        }
+                                    } else {
+                                        // Revert visual state on error
+                                        $item.toggleClass('selected');
+                                        console.error('Failed to toggle item');
+                                    }
+                                },
+                                error: function(xhr, status, error) {
+                                    console.error('Error toggling item:', error);
+                                    
+                                    // Remove processing class and clear pending flag
+                                    $item.removeClass('processing');
+                                    delete pendingItemToggles[toggleKey];
+                                    
+                                    // Revert visual state on error
+                                    $item.toggleClass('selected');
+                                }
+                            });
+                        });
+                        
+                        // Handle Start Cooking button
+                        $(document).on('click', '.kds-start-cooking', function(e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            var $btn = $(this);
+                            var orderId = parseInt($btn.attr('data-id') || $btn.data('id'));
+                            console.log('Start Cooking clicked for order:', orderId);
+                            if (orderId) {
+                            changeOrderState(orderId, 'cooking');
+                            }
+                        });
+                        
+                        // Handle Mark Done button
+                        $(document).on('click', '.kds-mark-done', function(e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            var $btn = $(this);
+                            var orderId = parseInt($btn.attr('data-id') || $btn.data('id'));
+                            console.log('Mark Done clicked for order:', orderId);
+                            if (orderId) {
+                                changeOrderState(orderId, 'completed');
+                            }
+                        });
+                        
+                        // Handle Served button
+                        $(document).on('click', '.kds-mark-served', function(e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            var $btn = $(this);
+                            var orderId = parseInt($btn.attr('data-id') || $btn.data('id'));
+                            console.log('Served clicked for order:', orderId);
+                            if (orderId) {
+                                changeOrderState(orderId, 'served');
+                            }
+                        });
+                        
+                        // Handle Reset button
+                        $(document).on('click', '.kds-reset-btn', function(e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            var $btn = $(this);
+                            var orderId = parseInt($btn.attr('data-id') || $btn.data('id'));
+                            var newState = $btn.attr('data-action') || $btn.data('action');
+                            console.log('Reset clicked for order:', orderId, 'Moving to:', newState);
+                            if (orderId &amp;&amp; newState) {
+                                changeOrderState(orderId, newState);
+                            }
+                        });
+                        
+                        // Generic handler for any action buttons (fallback)
+                        $(document).on('click', '.kds-order-actions button[data-action]', function(e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            var $btn = $(this);
+                            var orderId = parseInt($btn.attr('data-id') || $btn.data('id'));
+                            var newState = $btn.attr('data-action') || $btn.data('action');
+                            console.log('Generic action button clicked - Order:', orderId, 'New State:', newState);
+                            if (orderId &amp;&amp; newState) {
+                            changeOrderState(orderId, newState);
+                            }
+                        });
+                        
+                        // Handle product list toggle (clicking header)
+                        $('#kds-toggle-header').on('click', function() {
+                            var $productList = $('.kds-product-list');
+                            var $arrow = $('.kds-toggle-arrow');
+                            
+                            $productList.toggleClass('collapsed');
+                            $arrow.toggleClass('expanded');
+                        });
+                        
+                        // Handle entire sidebar toggle (clicking arrow button)
+                        $('#sidebar-toggle-btn').on('click', function() {
+                            var $sidebar = $('.kds-sidebar');
+                            $sidebar.toggleClass('collapsed');
+                        });
+                        
+                        // Store timer start times (persists across refreshes using localStorage)
+                        var orderTimers = {};
+                        
+                        // Load timers from localStorage on page load
+                        function loadTimersFromStorage() {
+                            try {
+                                var stored = localStorage.getItem('kds_order_timers');
+                                if (stored) {
+                                    orderTimers = JSON.parse(stored);
+                                }
+                            } catch (e) {
+                                console.error('Error loading timers from storage:', e);
+                                orderTimers = {};
+                            }
+                        }
+                        
+                        // Save timers to localStorage
+                        function saveTimersToStorage() {
+                            try {
+                                localStorage.setItem('kds_order_timers', JSON.stringify(orderTimers));
+                            } catch (e) {
+                                console.error('Error saving timers to storage:', e);
+                            }
+                        }
+                        
+                        // Initialize timers for new orders
+                        function initializeTimers() {
+                            $('.kds-order-timer').each(function() {
+                                var $timer = $(this);
+                                var orderId = $timer.attr('data-order-id');
+                                
+                                if (!orderId) return;
+                                
+                                // If this order doesn't have a start time yet, set it now
+                                if (!orderTimers[orderId]) {
+                                    orderTimers[orderId] = new Date().getTime();
+                                    saveTimersToStorage();
+                                }
+                            });
+                        }
+                        
+                        // Function to update all timers
+                        function updateTimers() {
+                            $('.kds-order-timer').each(function() {
+                                var $timer = $(this);
+                                var orderId = $timer.attr('data-order-id');
+                                
+                                if (!orderId || !orderTimers[orderId]) return;
+                                
+                                // Calculate elapsed time
+                                var startTime = orderTimers[orderId];
+                                var now = new Date().getTime();
+                                var diffMs = now - startTime;
+                                
+                                // Convert to minutes and seconds
+                                var totalSeconds = Math.floor(diffMs / 1000);
+                                var minutes = Math.floor(totalSeconds / 60);
+                                var seconds = totalSeconds % 60;
+                                
+                                // Format as MM:SS
+                                var timeStr = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+                                $timer.find('.timer-text').text(timeStr);
+                                
+                                // Change color based on time thresholds
+                                $timer.removeClass('warning danger');
+                                if (minutes &gt;= 15) {
+                                    $timer.addClass('danger');
+                                } else if (minutes &gt;= 10) {
+                                    $timer.addClass('warning');
+                                }
+                            });
+                            
+                            // Clean up timers for orders that no longer exist
+                            var currentOrderIds = [];
+                            $('.kds-order-timer').each(function() {
+                                var orderId = $(this).attr('data-order-id');
+                                if (orderId) currentOrderIds.push(orderId);
+                            });
+                            
+                            // Remove timers for orders that are no longer on the page
+                            var timersChanged = false;
+                            for (var orderId in orderTimers) {
+                                if (currentOrderIds.indexOf(orderId) === -1) {
+                                    delete orderTimers[orderId];
+                                    timersChanged = true;
+                                }
+                            }
+                            
+                            // Save to localStorage if timers were cleaned up
+                            if (timersChanged) {
+                                saveTimersToStorage();
+                            }
+                        }
+                        
+                        // Load saved timers from localStorage
+                        loadTimersFromStorage();
+                        
+                        // Initial load
+                        loadOrders();
+                        
+                        // Update timers every second
+                        setInterval(updateTimers, 1000);
+                        
+                        // Auto-refresh every 10 seconds
+                        setInterval(loadOrders, 10000);
+                    });
+                </script>
+            </body>
+        </html>
+    </template>
+</odoo>
