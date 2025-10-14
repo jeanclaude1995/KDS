@@ -23,9 +23,10 @@ class KDSController(http.Controller):
                 for line in pos_lines:
                     order_lines.append({
                         'id': line.id,
-                        'product_name': line.product_id.name,
+                        'product_name': line.full_product_name or line.product_id.name,
                         'qty': line.qty,
                         'price': line.price_unit,
+                        'note': line.note or '',
                     })
             
             # Parse selected items
@@ -38,9 +39,37 @@ class KDSController(http.Controller):
             table_name = False
             order_number = False
             guest_count = 1
+            order_type = 'dine_in'  # Default
+            preset_name = False
             
             if kds_order.pos_order_id:
                 pos_order = kds_order.pos_order_id
+                
+                # Get order type from preset
+                try:
+                    if hasattr(pos_order, 'preset_id') and pos_order.preset_id:
+                        preset_name = pos_order.preset_id.name if hasattr(pos_order.preset_id, 'name') else False
+                        # Determine type based on preset name
+                        if preset_name:
+                            preset_lower = preset_name.lower()
+                            if 'take' in preset_lower or 'away' in preset_lower:
+                                order_type = 'takeaway'
+                            elif 'delivery' in preset_lower or 'deliver' in preset_lower:
+                                order_type = 'delivery'
+                            else:
+                                order_type = 'dine_in'
+                    # Fallback: check for table - if table exists, it's dine_in
+                    elif hasattr(pos_order, 'table_id') and pos_order.table_id:
+                        order_type = 'dine_in'
+                    # Check if has shipping date - delivery
+                    elif hasattr(pos_order, 'shipping_date') and pos_order.shipping_date:
+                        order_type = 'delivery'
+                    else:
+                        # Default to dine_in if table exists, otherwise takeaway
+                        order_type = 'dine_in' if (hasattr(pos_order, 'table_id') and pos_order.table_id) else 'takeaway'
+                except Exception as e:
+                    # On error, check table as fallback
+                    order_type = 'dine_in' if (hasattr(pos_order, 'table_id') and pos_order.table_id) else 'dine_in'
                 
                 # Get table name (from table_id if available)
                 if hasattr(pos_order, 'table_id') and pos_order.table_id:
@@ -91,6 +120,8 @@ class KDSController(http.Controller):
                 'order_number': order_number,
                 'guest_count': guest_count,
                 'created_at': created_at,
+                'order_type': order_type,  # dine_in, takeaway, or delivery
+                'preset_name': preset_name,  # Original preset name for reference
             })
         
         return {'success': True, 'orders': orders}
@@ -131,6 +162,46 @@ class KDSController(http.Controller):
         recs.write({'state': new_state})
         return {'success': True}
     
+    @http.route('/kds/check_updates', type='json', auth='public')
+    def kds_check_updates(self, last_update=None):
+        """Lightweight check if there are any updates - returns only True/False"""
+        try:
+            # Get the most recent write_date from active orders
+            kds_orders = request.env['kds.order'].sudo().search(
+                [('state', '!=', 'served')], 
+                limit=1, 
+                order='write_date desc'
+            )
+            
+            if not kds_orders:
+                return {
+                    'has_updates': False,
+                    'last_update': last_update
+                }
+            
+            latest_write = kds_orders[0].write_date.isoformat() if kds_orders[0].write_date else None
+            
+            # First time - need to load
+            if not last_update:
+                return {
+                    'has_updates': True,
+                    'last_update': latest_write
+                }
+            
+            # Check if anything changed
+            has_updates = latest_write != last_update if latest_write else False
+            
+            return {
+                'has_updates': has_updates,
+                'last_update': latest_write
+            }
+        except Exception as e:
+            return {
+                'has_updates': False,
+                'last_update': last_update,
+                'error': str(e)
+            }
+    
     @http.route('/kds/toggle_item', type='json', auth='public')
     def kds_toggle_item(self, order_id, item_id, selected):
         """Toggle item selection status"""
@@ -156,7 +227,7 @@ class KDSController(http.Controller):
                 if item_id_str in selected_items:
                     selected_items.remove(item_id_str)
             
-            # Save back to order
+            # Save back to order (this will trigger bus notification via write method)
             order.write({'selected_items': json.dumps(selected_items)})
             request.env.cr.commit()
             

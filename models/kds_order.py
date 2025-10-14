@@ -3,6 +3,7 @@ from odoo import api, fields, models
 class KDSOrder(models.Model):
     _name = 'kds.order'
     _description = 'KDS Order'
+    _order = 'created_at desc'
     
     pos_order_id = fields.Many2one('pos.order', string='POS Order',
                                   required=True, ondelete='cascade', index=True)
@@ -19,25 +20,20 @@ class KDSOrder(models.Model):
     served_at = fields.Datetime()
     selected_items = fields.Text(string='Selected Items', help='JSON string of selected item IDs', default='[]')
     
-    def _send_bus_update(self, data):
-        # send a bus notification so frontends can react
-        self.env['bus.bus'].sendone('kds_channel', data)
+    # Odoo automatically creates write_date, but we reference it here for clarity
+    write_date = fields.Datetime(string='Last Updated', readonly=True)
     
     @api.model_create_multi
     def create(self, vals_list):
         recs = super().create(vals_list)
-        for rec in recs:
-            rec._send_bus_update({
-                'event': 'kds_created',
-                'kds_id': rec.id,
-                'pos_order_id': rec.pos_order_id.id,
-                'state': rec.state,
-            })
+        # write_date is automatically updated by Odoo
+        # Frontend polling will detect the new record
         return recs
     
     def write(self, vals):
         res = super().write(vals)
         for rec in self:
+            # Update timestamp fields based on state
             if 'state' in vals:
                 if rec.state == 'cooking' and not rec.cooking_at:
                     rec.cooking_at = fields.Datetime.now()
@@ -45,12 +41,8 @@ class KDSOrder(models.Model):
                     rec.completed_at = fields.Datetime.now()
                 if rec.state == 'served' and not rec.served_at:
                     rec.served_at = fields.Datetime.now()
-                rec._send_bus_update({
-                    'event': 'kds_updated',
-                    'kds_id': rec.id,
-                    'pos_order_id': rec.pos_order_id.id,
-                    'state': rec.state,
-                })
+        # write_date is automatically updated by Odoo
+        # Frontend polling will detect the changes
         return res
     
     def action_change_state(self, new_state):

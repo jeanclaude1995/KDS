@@ -21,13 +21,13 @@
             <form>
                 <sheet>
                     <group>
-                        <field name="name"/>
-                        <field name="pos_order_id"/>
-                        <field name="state"/>
-                        <field name="created_at"/>
-                        <field name="cooking_at"/>
-                        <field name="completed_at"/>
-                        <field name="served_at"/>
+                        <field name="name" id="name"/>
+                        <field name="pos_order_id" id="pos_order_id"/>
+                        <field name="state" id="state"/>
+                        <field name="created_at" id="created_at"/>
+                        <field name="cooking_at" id="cooking_at"/>
+                        <field name="completed_at" id="completed_at"/>
+                        <field name="served_at" id="served_at"/>
                     </group>
                 </sheet>
             </form>
