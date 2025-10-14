@@ -16,18 +16,25 @@ class KDSController(http.Controller):
         orders = []
         
         for kds_order in kds_orders:
-            # Get POS order lines
+            # Get order lines - ONLY the lines that belong to this specific KDS order
             order_lines = []
-            if kds_order.pos_order_id:
+            
+            # Use line_ids if available, otherwise fall back to all lines (for backward compatibility)
+            if kds_order.line_ids:
+                pos_lines = kds_order.line_ids
+            elif kds_order.pos_order_id:
                 pos_lines = kds_order.pos_order_id.lines
-                for line in pos_lines:
-                    order_lines.append({
-                        'id': line.id,
-                        'product_name': line.full_product_name or line.product_id.name,
-                        'qty': line.qty,
-                        'price': line.price_unit,
-                        'note': line.note or '',
-                    })
+            else:
+                pos_lines = []
+            
+            for line in pos_lines:
+                order_lines.append({
+                    'id': line.id,
+                    'product_name': line.full_product_name or line.product_id.name,
+                    'qty': line.qty,
+                    'price': line.price_unit,
+                    'note': line.note or '',
+                })
             
             # Parse selected items
             try:
@@ -108,6 +115,19 @@ class KDSController(http.Controller):
             if kds_order.created_at:
                 created_at = kds_order.created_at.isoformat()
             
+            # Calculate batch number - count how many KDS orders exist for this POS order
+            batch_number = 1
+            if kds_order.pos_order_id:
+                all_kds_for_pos = request.env['kds.order'].sudo().search([
+                    ('pos_order_id', '=', kds_order.pos_order_id.id)
+                ], order='created_at asc')
+                batch_number = len(all_kds_for_pos)
+                # Find this order's position
+                for idx, kds in enumerate(all_kds_for_pos, start=1):
+                    if kds.id == kds_order.id:
+                        batch_number = idx
+                        break
+            
             orders.append({
                 'id': kds_order.id,
                 'name': kds_order.name,
@@ -122,6 +142,7 @@ class KDSController(http.Controller):
                 'created_at': created_at,
                 'order_type': order_type,  # dine_in, takeaway, or delivery
                 'preset_name': preset_name,  # Original preset name for reference
+                'batch_number': batch_number,  # Which batch this is (1, 2, 3, etc.)
             })
         
         return {'success': True, 'orders': orders}
@@ -174,6 +195,12 @@ class KDSController(http.Controller):
             )
             
             if not kds_orders:
+                # Check if we previously had orders (meaning they might have been served)
+                if last_update:
+                    return {
+                        'has_updates': True,  # Refresh to show empty state
+                        'last_update': None
+                    }
                 return {
                     'has_updates': False,
                     'last_update': last_update
@@ -231,8 +258,13 @@ class KDSController(http.Controller):
             order.write({'selected_items': json.dumps(selected_items)})
             request.env.cr.commit()
             
-            # Get total items count
-            total_items = len(order.pos_order_id.lines) if order.pos_order_id else 1
+            # Get total items count - use line_ids if available, otherwise fall back to pos_order lines
+            if order.line_ids:
+                total_items = len(order.line_ids)
+            elif order.pos_order_id:
+                total_items = len(order.pos_order_id.lines)
+            else:
+                total_items = 1
             selected_count = len(selected_items)
             
             # Check if all items are selected (but don't auto-advance yet)

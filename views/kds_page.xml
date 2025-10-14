@@ -246,6 +246,37 @@
                         align-items: center;
                         justify-content: space-between;
                         margin-bottom: 20px;
+                        flex-wrap: wrap;
+                        gap: 15px;
+                    }
+                    
+                    .kds-update-indicator {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        padding: 8px 16px;
+                        background: #f0fdf4;
+                        border: 1px solid #86efac;
+                        border-radius: 8px;
+                        font-size: 13px;
+                        color: #166534;
+                    }
+                    
+                    .kds-update-indicator .status-dot {
+                        width: 8px;
+                        height: 8px;
+                        background: #22c55e;
+                        border-radius: 50%;
+                        animation: kds-pulse 2s ease-in-out infinite;
+                    }
+                    
+                    @keyframes kds-pulse {
+                        0%, 100% {
+                            opacity: 1;
+                        }
+                        50% {
+                            opacity: 0.5;
+                        }
                     }
                     
                     .kds-title {
@@ -763,6 +794,10 @@
                                 <span style="font-size: 48px;">🍽️</span>
                                 <h1>Kitchen Display System</h1>
                             </div>
+                            <div class="kds-update-indicator">
+                                <span class="status-dot"></span>
+                                <span id="update-status">Auto-updating...</span>
+                            </div>
                             <button class="kds-close-btn" onclick="window.close()">← Close</button>
                         </div>
                         
@@ -844,9 +879,18 @@
                                         
                                         // Initialize timers for any new orders
                                         initializeTimers();
+                                        
+                                        // Update status indicator
+                                        updateStatusIndicator();
                                     }
                                 }
                             });
+                        }
+                        
+                        function updateStatusIndicator() {
+                            var now = new Date();
+                            var timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                            $('#update-status').text('Last updated: ' + timeStr);
                         }
                         
                         function calculateProducts(orders) {
@@ -1078,8 +1122,20 @@
                                 displayTitle = 'Order #' + order.id;
                             }
                             
+                            // Add batch indicator for multiple orders from same table
+                            var batchIndicator = '';
+                            if (order.batch_number) {
+                                if (order.batch_number === 1) {
+                                    // First order - subtle indicator
+                                    batchIndicator = '&lt;span style="display: inline-block; margin-left: 8px; padding: 3px 8px; background: #dbeafe; color: #1e40af; border-radius: 4px; font-size: 11px; font-weight: 600;"&gt;Initial Order&lt;/span&gt;';
+                                } else {
+                                    // Additional items - more prominent indicator
+                                    batchIndicator = '&lt;span style="display: inline-block; margin-left: 8px; padding: 3px 8px; background: #fbbf24; color: #78350f; border-radius: 4px; font-size: 11px; font-weight: 700;"&gt;🔔 Added Items (Wave ' + order.batch_number + ')&lt;/span&gt;';
+                                }
+                            }
+                            
                             var $headerLeft = $('&lt;div style="display: flex; flex-direction: column; gap: 5px; flex: 1;"&gt;')
-                                .append($('&lt;div class="kds-order-number"&gt;').text(displayTitle))
+                                .append($('&lt;div class="kds-order-number"&gt;').html(displayTitle + batchIndicator))
                                 .append($('&lt;div class="kds-order-guests"&gt;').html('&lt;span&gt;👥&lt;/span&gt;&lt;span&gt;' + (order.guest_count || 1) + '&lt;/span&gt;'));
                             
                             var $header = $('&lt;div class="kds-order-header"&gt;')
@@ -1585,6 +1641,10 @@
                         function checkForUpdates() {
                             // Don't check if there are pending state changes or item toggles
                             if (Object.keys(pendingStateChanges).length > 0 || Object.keys(pendingItemToggles).length > 0) {
+                                console.log('⏸️ Skipping update check - pending operations:', {
+                                    stateChanges: Object.keys(pendingStateChanges).length,
+                                    itemToggles: Object.keys(pendingItemToggles).length
+                                });
                                 return;
                             }
                             
@@ -1604,19 +1664,21 @@
                                         var result = response.result;
                                         
                                         // Update timestamp
+                                        var previousTimestamp = lastUpdateTimestamp;
                                         if (result.last_update) {
                                             lastUpdateTimestamp = result.last_update;
                                         }
                                         
                                         // Only load orders if there are actual updates
                                         if (result.has_updates) {
-                                            console.log('✅ Update detected from POS - loading orders...');
+                                            console.log('✅ Update detected! Previous:', previousTimestamp, 'New:', lastUpdateTimestamp);
+                                            console.log('🔄 Reloading orders from backend...');
                                             loadOrders();
                                         }
                                     }
                                 },
                                 error: function(xhr, status, error) {
-                                    console.error('Update check error:', error);
+                                    console.error('❌ Update check error:', error);
                                 }
                             });
                         }
@@ -1627,9 +1689,9 @@
                         // Update timers every second
                         setInterval(updateTimers, 1000);
                         
-                        // Check for updates every 2 seconds (lightweight check - only timestamp comparison)
+                        // Check for updates every 1 second (lightweight check - only timestamp comparison)
                         // Only triggers full data load when POS creates/updates orders
-                        setInterval(checkForUpdates, 2000);
+                        setInterval(checkForUpdates, 1000);
                     });
                 </script>
             </body>
