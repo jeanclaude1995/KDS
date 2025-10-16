@@ -27,11 +27,27 @@ class KDSController(http.Controller):
             else:
                 pos_lines = []
             
+            # Parse qty snapshot to get the qty for this specific KDS order
+            import json
+            try:
+                qty_snapshot = json.loads(kds_order.line_qty_snapshot or '{}')
+            except:
+                qty_snapshot = {}
+            
             for line in pos_lines:
+                # Get the qty for THIS KDS order from snapshot
+                # If no snapshot exists, use the current line qty (backward compatibility)
+                line_id_str = str(line.id)
+                display_qty = qty_snapshot.get(line_id_str, line.qty)
+                
+                # Skip if display_qty is 0 or negative
+                if display_qty <= 0:
+                    continue
+                
                 order_lines.append({
                     'id': line.id,
                     'product_name': line.full_product_name or line.product_id.name,
-                    'qty': line.qty,
+                    'qty': display_qty,  # Use snapshot qty instead of line.qty
                     'price': line.price_unit,
                     'note': line.note or '',
                 })
